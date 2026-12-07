@@ -85,7 +85,11 @@ else:
         if method not in seen_methods and len(defaults) < 5:
             defaults.append(member["id"])
             seen_methods.add(method)
-    defaults += [identifier for identifier in names if identifier not in defaults][:5-len(defaults)]
+    # Pad with further runs only up to the legacy four: a duplicate retry should
+    # not take the fifth slot ahead of a distinct method, but collections with
+    # fewer distinct methods still default to a fuller comparison.
+    _target = min(5, max(len(defaults), 4))
+    defaults += [identifier for identifier in names if identifier not in defaults][:_target-len(defaults)]
     picked=st.multiselect("Select runs",list(names),
                          default=defaults,max_selections=5,format_func=names.get)
     chosen=[(names[i],results[i]) for i in picked]
