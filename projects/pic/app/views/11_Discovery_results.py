@@ -23,6 +23,7 @@ is_public = public_results_ui.choose_collection(bool(private_rows))
 public_records = {}
 public_group = None
 if is_public:
+    public_results_ui.show_agent_bench()
     groups = public_results_ui.public_groups()
     if groups:
         public_group = public_results_ui.choose_example(groups)

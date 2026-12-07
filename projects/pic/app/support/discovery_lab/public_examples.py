@@ -66,6 +66,56 @@ def load_library(directory=PUBLIC_DIR):
     return result
 
 
+AGENT_BENCH_VERDICTS = {'exact', 'alias', 'equivalent_form', 'extra_terms', 'different', 'no_truth'}
+
+
+def load_agent_bench(directory=PUBLIC_DIR):
+    """All precomputed LLM-agent bench runs (one record per case, checked shape).
+
+    Separate from the curated multi-method groups: these records carry only
+    the agent's equation and metrics, never visitor data or input arrays.
+    """
+    root = Path(directory).resolve()
+    path = root / 'agent_bench.json'
+    if not path.is_file():
+        return {'cases': []}
+    if path.is_symlink() or not path.resolve().is_relative_to(root):
+        raise ValueError('Agent bench file is unavailable')
+    if path.stat().st_size > 2_000_000:
+        raise ValueError('Agent bench file exceeds the size limit')
+    payload = json.loads(path.read_text(encoding='utf-8'))
+    cases = payload.get('cases') if isinstance(payload, dict) else None
+    if payload.get('schema') != 'epde-agent-bench/1' or not isinstance(cases, list) or len(cases) > 500:
+        raise ValueError('Invalid agent bench file')
+    required = {'case_id', 'dataset', 'tier', 'kind', 'noise', 'seed', 'target', 'terms',
+                'coefficients', 'equation_dreamed', 'wape', 'verdict'}
+    for case in cases:
+        if not isinstance(case, dict) or not required <= case.keys():
+            raise ValueError('Agent bench case is missing fields')
+        if case['verdict'] not in AGENT_BENCH_VERDICTS or not isinstance(case['terms'], list) \
+                or not isinstance(case['coefficients'], dict) or not case['equation_dreamed']:
+            raise ValueError('Agent bench case is invalid')
+    return payload
+
+
+def filter_agent_bench(cases, query='', tiers=None, verdicts=None, noises=None):
+    """Filter bench cases by text, tier letters, verdict keys and noise levels."""
+    q = (query or '').casefold()
+    out = []
+    for case in cases:
+        if tiers is not None and case.get('tier') not in tiers:
+            continue
+        if verdicts is not None and case.get('verdict') not in verdicts:
+            continue
+        if noises is not None and float(case.get('noise', 0)) not in noises:
+            continue
+        if q and q not in (str(case.get('dataset', '')) + ' ' + str(case.get('case_id', '')) + ' '
+                           + str(case.get('equation_dreamed', ''))).casefold():
+            continue
+        out.append(case)
+    return out
+
+
 def jobs_and_results(groups):
     """Adapt public records to the existing result renderer, without writes."""
     jobs=[];records={}

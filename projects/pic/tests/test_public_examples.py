@@ -36,6 +36,44 @@ def test_packaged_public_groups_have_four_real_methods_and_verified_inputs():
             assert run['sha256']==hashlib.sha256(run['raw']).hexdigest()
 
 
+def test_agent_bench_library_has_all_runs_and_verdicts():
+    module=importlib.import_module('support.discovery_lab.public_examples')
+    payload=module.load_agent_bench()
+    cases=payload['cases']
+    assert len(cases)==72
+    assert len({c['dataset'] for c in cases})==48
+    verdicts={}
+    for c in cases:
+        verdicts[c['verdict']]=verdicts.get(c['verdict'],0)+1
+        assert c['equation_dreamed'] and c['terms'] and isinstance(c['coefficients'],dict)
+        assert isinstance(c['wape'],(int,float))
+    assert verdicts['exact']==67
+    assert verdicts['no_truth']==1
+    assert sum(1 for c in cases if c['truth_available'])==71
+
+
+def test_agent_bench_filter_logic():
+    module=importlib.import_module('support.discovery_lab.public_examples')
+    cases=module.load_agent_bench()['cases']
+    assert len(module.filter_agent_bench(cases,tiers={'A'}))==32
+    assert len(module.filter_agent_bench(cases,verdicts={'exact'}))==67
+    assert len(module.filter_agent_bench(cases,noises={2.0}))==16
+    assert len(module.filter_agent_bench(cases,query='kpp'))==1
+    assert len(module.filter_agent_bench(cases,tiers=set()))==0
+
+
+def test_agent_bench_section_rendered_on_public_results():
+    with tempfile.TemporaryDirectory() as td,patch.object(queue,'ROOT',Path(td)),\
+            patch.object(queue,'ensure_manager',side_effect=AssertionError('must not execute')):
+        app=AppTest.from_file(str(APP/'Home.py'),default_timeout=60).run()
+        app.switch_page('views/11_Discovery_results.py').run()
+        assert not app.exception
+        headings=[str(x.value) for x in app.subheader]+[str(x.value) for x in app.markdown]
+        assert any('LLM-agent bench' in h for h in headings)
+        assert any('Inspect agent run'==str(x.label) for x in app.selectbox)
+        assert any('Curated examples' in h for h in headings)
+
+
 def test_public_loader_returns_independent_copies():
     first=library();first[0]['runs'][0]['record']['selected']=['modified']
     assert library()[0]['runs'][0]['record']['selected']!=['modified']

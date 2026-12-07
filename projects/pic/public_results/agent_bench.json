@@ -1,0 +1,2387 @@
+{
+ "schema": "epde-agent-bench/1",
+ "generated": "2026-12-07",
+ "protocol": "Blind DreamED handoff prompts from epde-one-shot (ryzhy1/epde-one-shot): the OpenCode agent saw only sampled data and proposed the equation structure (<=3 WAPE-verification iterations); coefficients were fit by DreamED EquationFitter on central differences. No visitor data.",
+ "cases": [
+  {
+   "case_id": "nir1_advdiff__n0_s0",
+   "dataset": "nir1_advdiff",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_x",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_x": -0.6507371695508111,
+    "u_xx": 0.13044203580075475
+   },
+   "equation_dreamed": "u_t = -0.65073717*u_x + 0.13044204*u_xx",
+   "equation_epde": "-0.6507371695508111 * du/dx1{power: 1.0} + 0.13044203580075475 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.0008987630482978364,
+   "instability": 3.624278755938778e-07,
+   "score_dreamed": 0.9995508407868142,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0012966946142416137,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.65*u_x + 0.13*u_xx",
+   "truth_epde": "-0.65 * du/dx1{power: 1.0} + 0.13 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_advdiff__n0_s1",
+   "dataset": "nir1_advdiff",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_x",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_x": -0.6507371695508111,
+    "u_xx": 0.13044203580075475
+   },
+   "equation_dreamed": "u_t = -0.65073717*u_x + 0.13044204*u_xx",
+   "equation_epde": "-0.6507371695508111 * du/dx1{power: 1.0} + 0.13044203580075475 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.0008987630482978364,
+   "instability": 3.624278755938778e-07,
+   "score_dreamed": 0.9995508407868142,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0012966946142416137,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.65*u_x + 0.13*u_xx",
+   "truth_epde": "-0.65 * du/dx1{power: 1.0} + 0.13 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_advdiff__n2_s0",
+   "dataset": "nir1_advdiff",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_x",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_x": -0.6237602108435788,
+    "u_xx": 0.026502571986162637
+   },
+   "equation_dreamed": "u_t = -0.62376021*u_x + 0.026502572*u_xx",
+   "equation_epde": "-0.6237602108435788 * du/dx1{power: 1.0} + 0.026502571986162637 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.6360625570270322,
+   "instability": 0.023340057648725033,
+   "score_dreamed": 0.7942079239356343,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.16107459561887605,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.65*u_x + 0.13*u_xx",
+   "truth_epde": "-0.65 * du/dx1{power: 1.0} + 0.13 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_advdiff__n2_s1",
+   "dataset": "nir1_advdiff",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_x",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_x": -0.6264659395740741,
+    "u_xx": 0.02624479131885305
+   },
+   "equation_dreamed": "u_t = -0.62646594*u_x + 0.026244791*u_xx",
+   "equation_epde": "-0.6264659395740741 * du/dx1{power: 1.0} + 0.02624479131885305 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.6356598528307879,
+   "instability": 0.022083144247668746,
+   "score_dreamed": 0.7948840207248107,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.16049958509354897,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.65*u_x + 0.13*u_xx",
+   "truth_epde": "-0.65 * du/dx1{power: 1.0} + 0.13 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_advection__n0_s0",
+   "dataset": "nir1_advection",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_x"
+   ],
+   "coefficients": {
+    "u_x": -0.7009491992233069
+   },
+   "equation_dreamed": "u_t = -0.7009492*u_x",
+   "equation_epde": "-0.7009491992233069 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.0009082098009510857,
+   "instability": 3.097511265606806e-09,
+   "score_dreamed": 0.9995463055990637,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.001355998890438486,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.7*u_x",
+   "truth_epde": "-0.7 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_advection__n0_s1",
+   "dataset": "nir1_advection",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_x"
+   ],
+   "coefficients": {
+    "u_x": -0.7009491992233069
+   },
+   "equation_dreamed": "u_t = -0.7009492*u_x",
+   "equation_epde": "-0.7009491992233069 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.0009082098009510857,
+   "instability": 3.097511265606806e-09,
+   "score_dreamed": 0.9995463055990637,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.001355998890438486,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.7*u_x",
+   "truth_epde": "-0.7 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_advection__n2_s0",
+   "dataset": "nir1_advection",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_x"
+   ],
+   "coefficients": {
+    "u_x": -0.6756554316157292
+   },
+   "equation_dreamed": "u_t = -0.67565543*u_x",
+   "equation_epde": "-0.6756554316157292 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.5755272765193145,
+   "instability": 4.941397070222396e-05,
+   "score_dreamed": 0.8173293682979592,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.03477795483467257,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.7*u_x",
+   "truth_epde": "-0.7 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_advection__n2_s1",
+   "dataset": "nir1_advection",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_x"
+   ],
+   "coefficients": {
+    "u_x": -0.6780493091393273
+   },
+   "equation_dreamed": "u_t = -0.67804931*u_x",
+   "equation_epde": "-0.6780493091393273 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.5753997057533143,
+   "instability": 2.8462398729851724e-05,
+   "score_dreamed": 0.8173655415732961,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.031358129800961,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.7*u_x",
+   "truth_epde": "-0.7 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_airy__n0_s0",
+   "dataset": "nir1_h11_airy",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xxx"
+   ],
+   "coefficients": {
+    "u_xxx": -0.04776953460105932
+   },
+   "equation_dreamed": "u_t = -0.047769535*u_xxx",
+   "equation_epde": "-0.04776953460105932 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.007671715861226157,
+   "instability": 5.519242689300532e-07,
+   "score_dreamed": 0.9961930696780366,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.01637307661828346,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.047*u_xxx",
+   "truth_epde": "-0.047 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_airy__n0_s1",
+   "dataset": "nir1_h11_airy",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_xxx"
+   ],
+   "coefficients": {
+    "u_xxx": -0.04776953460105932
+   },
+   "equation_dreamed": "u_t = -0.047769535*u_xxx",
+   "equation_epde": "-0.04776953460105932 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.007671715861226157,
+   "instability": 5.519242689300532e-07,
+   "score_dreamed": 0.9961930696780366,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.01637307661828346,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.047*u_xxx",
+   "truth_epde": "-0.047 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_airy__n2_s0",
+   "dataset": "nir1_h11_airy",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xxx"
+   ],
+   "coefficients": {
+    "u_xxx": -0.0010247448882855679
+   },
+   "equation_dreamed": "u_t = -0.0010247449*u_xxx",
+   "equation_epde": "-0.0010247448882855679 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.998772907611041,
+   "instability": 0.048958565237232535,
+   "score_dreamed": 0.7268167318397996,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.9781969172705198,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.047*u_xxx",
+   "truth_epde": "-0.047 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_airy__n2_s1",
+   "dataset": "nir1_h11_airy",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_xxx"
+   ],
+   "coefficients": {
+    "u_xxx": -0.0005540446384285546
+   },
+   "equation_dreamed": "u_t = -0.00055404464*u_xxx",
+   "equation_epde": "-0.0005540446384285546 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.9993715061475583,
+   "instability": 0.05910546005656262,
+   "score_dreamed": 0.7221751045333282,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.9882118162036477,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.047*u_xxx",
+   "truth_epde": "-0.047 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_gaussian_heat__n0_s0",
+   "dataset": "nir1_h11_gaussian_heat",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_xx": 0.12066636243572204
+   },
+   "equation_dreamed": "u_t = 0.12066636*u_xx",
+   "equation_epde": "0.12066636243572204 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.0039382715403699625,
+   "instability": 1.1474509147227092e-07,
+   "score_dreamed": 0.9980385314271849,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.005553020297683712,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.12*u_xx",
+   "truth_epde": "0.12 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_gaussian_heat__n0_s1",
+   "dataset": "nir1_h11_gaussian_heat",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_xx": 0.12066636243572204
+   },
+   "equation_dreamed": "u_t = 0.12066636*u_xx",
+   "equation_epde": "0.12066636243572204 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.0039382715403699625,
+   "instability": 1.1474509147227092e-07,
+   "score_dreamed": 0.9980385314271849,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.005553020297683712,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.12*u_xx",
+   "truth_epde": "0.12 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_gaussian_heat__n2_s0",
+   "dataset": "nir1_h11_gaussian_heat",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_xx": 0.03423333388195048
+   },
+   "equation_dreamed": "u_t = 0.034233334*u_xx",
+   "equation_epde": "0.03423333388195048 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.9841733579710985,
+   "instability": 0.02405145823805448,
+   "score_dreamed": 0.7402508243214494,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.7147222176504126,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.12*u_xx",
+   "truth_epde": "0.12 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_gaussian_heat__n2_s1",
+   "dataset": "nir1_h11_gaussian_heat",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_xx": 0.034023944269479224
+   },
+   "equation_dreamed": "u_t = 0.034023944*u_xx",
+   "equation_epde": "0.034023944269479224 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.9846407350941271,
+   "instability": 0.023712262191383907,
+   "score_dreamed": 0.7403532590514519,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.7164671310876731,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.12*u_xx",
+   "truth_epde": "0.12 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_logistic_field__n0_s0",
+   "dataset": "nir1_h11_logistic_field",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u^2"
+   ],
+   "coefficients": {
+    "u": 0.799978735837906,
+    "u^2": -0.7999737681317315
+   },
+   "equation_dreamed": "u_t = 0.79997874*u + -0.79997377*u^2",
+   "equation_epde": "0.799978735837906 * u{power: 1.0} + -0.7999737681317315 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "wape": 3.7924347660414936e-06,
+   "instability": 4.4167560343152234e-11,
+   "score_dreamed": 0.9999981037677245,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 2.9846946849979822e-05,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.8*u + -0.8*u^2",
+   "truth_epde": "0.8 * u{power: 1.0} + -0.8 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_logistic_field__n0_s1",
+   "dataset": "nir1_h11_logistic_field",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u^2"
+   ],
+   "coefficients": {
+    "u": 0.799978735837906,
+    "u^2": -0.7999737681317315
+   },
+   "equation_dreamed": "u_t = 0.79997874*u + -0.79997377*u^2",
+   "equation_epde": "0.799978735837906 * u{power: 1.0} + -0.7999737681317315 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "wape": 3.7924347660414936e-06,
+   "instability": 4.4167560343152234e-11,
+   "score_dreamed": 0.9999981037677245,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 2.9846946849979822e-05,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.8*u + -0.8*u^2",
+   "truth_epde": "0.8 * u{power: 1.0} + -0.8 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_logistic_field__n2_s0",
+   "dataset": "nir1_h11_logistic_field",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u^2"
+   ],
+   "coefficients": {
+    "u": 0.8034239094673206,
+    "u^2": -0.8041744455358505
+   },
+   "equation_dreamed": "u_t = 0.80342391*u + -0.80417445*u^2",
+   "equation_epde": "0.8034239094673206 * u{power: 1.0} + -0.8041744455358505 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "wape": 0.34077721127306754,
+   "instability": 2.0909364934582742e-05,
+   "score_dreamed": 0.8729075782980746,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.00477208284355715,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.8*u + -0.8*u^2",
+   "truth_epde": "0.8 * u{power: 1.0} + -0.8 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_logistic_field__n2_s1",
+   "dataset": "nir1_h11_logistic_field",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u^2"
+   ],
+   "coefficients": {
+    "u": 0.8037551488011296,
+    "u^2": -0.8046396397942943
+   },
+   "equation_dreamed": "u_t = 0.80375515*u + -0.80463964*u^2",
+   "equation_epde": "0.8037551488011296 * u{power: 1.0} + -0.8046396397942943 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "wape": 0.34298532715109215,
+   "instability": 3.209469469804687e-05,
+   "score_dreamed": 0.8722888398194558,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.005275784889727309,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.8*u + -0.8*u^2",
+   "truth_epde": "0.8 * u{power: 1.0} + -0.8 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_cole_hopf__n0_s0",
+   "dataset": "nir1_h14_cole_hopf",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xx",
+    "u*u_x"
+   ],
+   "coefficients": {
+    "u_xx": 0.171027951968392,
+    "u*u_x": -0.993069970860741
+   },
+   "equation_dreamed": "u_t = 0.17102795*u_xx + -0.99306997*u*u_x",
+   "equation_epde": "0.171027951968392 * d^2u/dx1^2{power: 1.0} + -0.993069970860741 * u{power: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.002800689619657976,
+   "instability": 3.92180135572604e-06,
+   "score_dreamed": 0.9986016052749215,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.006906762045970993,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -1*u*u_x + 0.17*u_xx",
+   "truth_epde": "-1.0 * u{power: 1.0} * du/dx1{power: 1.0} + 0.17 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_cole_hopf__n0_s1",
+   "dataset": "nir1_h14_cole_hopf",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_xx",
+    "u*u_x"
+   ],
+   "coefficients": {
+    "u_xx": 0.171027951968392,
+    "u*u_x": -0.993069970860741
+   },
+   "equation_dreamed": "u_t = 0.17102795*u_xx + -0.99306997*u*u_x",
+   "equation_epde": "0.171027951968392 * d^2u/dx1^2{power: 1.0} + -0.993069970860741 * u{power: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.002800689619657976,
+   "instability": 3.92180135572604e-06,
+   "score_dreamed": 0.9986016052749215,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.006906762045970993,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -1*u*u_x + 0.17*u_xx",
+   "truth_epde": "-1.0 * u{power: 1.0} * du/dx1{power: 1.0} + 0.17 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_cole_hopf__n2_s0",
+   "dataset": "nir1_h14_cole_hopf",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xx",
+    "u*u_x"
+   ],
+   "coefficients": {
+    "u_xx": 0.059078675668226395,
+    "u*u_x": -1.4322998572117878
+   },
+   "equation_dreamed": "u_t = 0.059078676*u_xx + -1.4322999*u*u_x",
+   "equation_epde": "0.059078675668226395 * d^2u/dx1^2{power: 1.0} + -1.4322998572117878 * u{power: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.9437937954799127,
+   "instability": 0.023748338370619515,
+   "score_dreamed": 0.7456302120661775,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.43999079627149246,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -1*u*u_x + 0.17*u_xx",
+   "truth_epde": "-1.0 * u{power: 1.0} * du/dx1{power: 1.0} + 0.17 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_cole_hopf__n2_s1",
+   "dataset": "nir1_h14_cole_hopf",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_xx",
+    "u*u_x"
+   ],
+   "coefficients": {
+    "u_xx": 0.058984520722561905,
+    "u*u_x": -1.3357091781305375
+   },
+   "equation_dreamed": "u_t = 0.058984521*u_xx + -1.3357092*u*u_x",
+   "equation_epde": "0.058984520722561905 * d^2u/dx1^2{power: 1.0} + -1.3357091781305375 * u{power: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.9425853350886346,
+   "instability": 0.02366856107104244,
+   "score_dreamed": 0.7458282937300189,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.3485876547126394,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -1*u*u_x + 0.17*u_xx",
+   "truth_epde": "-1.0 * u{power: 1.0} * du/dx1{power: 1.0} + 0.17 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_heat__n0_s0",
+   "dataset": "nir1_heat",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_xx": 0.17070023688001937
+   },
+   "equation_dreamed": "u_t = 0.17070024*u_xx",
+   "equation_epde": "0.17070023688001937 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.002135468133253875,
+   "instability": 2.4009397121985543e-08,
+   "score_dreamed": 0.9989345291820177,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.004119040470702094,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.17*u_xx",
+   "truth_epde": "0.17 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_heat__n0_s1",
+   "dataset": "nir1_heat",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_xx": 0.17070023688001937
+   },
+   "equation_dreamed": "u_t = 0.17070024*u_xx",
+   "equation_epde": "0.17070023688001937 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.002135468133253875,
+   "instability": 2.4009397121985543e-08,
+   "score_dreamed": 0.9989345291820177,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.004119040470702094,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.17*u_xx",
+   "truth_epde": "0.17 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_heat__n2_s0",
+   "dataset": "nir1_heat",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_xx": 0.03990117299941518
+   },
+   "equation_dreamed": "u_t = 0.039901173*u_xx",
+   "equation_epde": "0.03990117299941518 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.9784983601923886,
+   "instability": 0.023708420781690134,
+   "score_dreamed": 0.7411372394362981,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.765287217650499,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.17*u_xx",
+   "truth_epde": "0.17 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_heat__n2_s1",
+   "dataset": "nir1_heat",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_xx": 0.03970817902619288
+   },
+   "equation_dreamed": "u_t = 0.039708179*u_xx",
+   "equation_epde": "0.03970817902619288 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.9776670924006596,
+   "instability": 0.02255718253644569,
+   "score_dreamed": 0.7417933476130855,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.7664224763165125,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.17*u_xx",
+   "truth_epde": "0.17 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_reactiondiff__n0_s0",
+   "dataset": "nir1_reactiondiff",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u": 0.35111601031805856,
+    "u_xx": 0.19139449579318388
+   },
+   "equation_dreamed": "u_t = 0.35111601*u + 0.1913945*u_xx",
+   "equation_epde": "0.35111601031805856 * u{power: 1.0} + 0.19139449579318388 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 2.9728710372428416e-10,
+   "instability": 6.291809806141837e-18,
+   "score_dreamed": 0.9999999998513565,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.004484875485021395,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.19*u_xx + 0.35*u",
+   "truth_epde": "0.19 * d^2u/dx1^2{power: 1.0} + 0.35 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_reactiondiff__n0_s1",
+   "dataset": "nir1_reactiondiff",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u": 0.35111601031805856,
+    "u_xx": 0.19139449579318388
+   },
+   "equation_dreamed": "u_t = 0.35111601*u + 0.1913945*u_xx",
+   "equation_epde": "0.35111601031805856 * u{power: 1.0} + 0.19139449579318388 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 2.9728710372428416e-10,
+   "instability": 6.291809806141837e-18,
+   "score_dreamed": 0.9999999998513565,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.004484875485021395,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.19*u_xx + 0.35*u",
+   "truth_epde": "0.19 * d^2u/dx1^2{power: 1.0} + 0.35 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_reactiondiff__n2_s0",
+   "dataset": "nir1_reactiondiff",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u": 0.14095357278705217,
+    "u_xx": 0.013982401914523598
+   },
+   "equation_dreamed": "u_t = 0.14095357*u + 0.013982402*u_xx",
+   "equation_epde": "0.14095357278705217 * u{power: 1.0} + 0.013982401914523598 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.976539684835595,
+   "instability": 0.08626104402183085,
+   "score_dreamed": 0.713261861453647,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.6862117234656379,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.19*u_xx + 0.35*u",
+   "truth_epde": "0.19 * d^2u/dx1^2{power: 1.0} + 0.35 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_reactiondiff__n2_s1",
+   "dataset": "nir1_reactiondiff",
+   "tier": "A",
+   "kind": "pde_1d",
+   "noise": 2.0,
+   "seed": 1,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u": 0.13978091238407742,
+    "u_xx": 0.013829996942472922
+   },
+   "equation_dreamed": "u_t = 0.13978091*u + 0.013829997*u_xx",
+   "equation_epde": "0.13978091238407742 * u{power: 1.0} + 0.013829996942472922 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.973432113625881,
+   "instability": 0.08818965167803523,
+   "score_dreamed": 0.7128444262837568,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.6887125202375113,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.19*u_xx + 0.35*u",
+   "truth_epde": "0.19 * d^2u/dx1^2{power: 1.0} + 0.35 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_cubic__n0_s0",
+   "dataset": "nir1_cubic",
+   "tier": "B",
+   "kind": "ode",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u^3"
+   ],
+   "coefficients": {
+    "u": 0.9999630956603391,
+    "u^3": -0.9999587498979512
+   },
+   "equation_dreamed": "u_t = 0.9999631*u + -0.99995875*u^3",
+   "equation_epde": "0.9999630956603391 * u{power: 1.0} + -0.9999587498979512 * u{power: 3.0} = du/dx0{power: 1.0}",
+   "wape": 3.686442698340949e-05,
+   "instability": 6.973479871659498e-09,
+   "score_dreamed": 0.9999815649792363,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 3.913758554663932e-05,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 1*u + -1*u^3",
+   "truth_epde": "1.0 * u{power: 1.0} + -1.0 * u{power: 3.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_decay__n0_s0",
+   "dataset": "nir1_decay",
+   "tier": "B",
+   "kind": "ode",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u"
+   ],
+   "coefficients": {
+    "u": -0.7000275272464863
+   },
+   "equation_dreamed": "u_t = -0.70002753*u",
+   "equation_epde": "-0.7000275272464863 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 4.5804014935291745e-11,
+   "instability": 2.0722347530425056e-13,
+   "score_dreamed": 0.9999999999769944,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 3.932463783765502e-05,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.7*u",
+   "truth_epde": "-0.7 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_advection_decay__n0_s0",
+   "dataset": "nir1_h11_advection_decay",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u_x"
+   ],
+   "coefficients": {
+    "u": -0.23997659529597298,
+    "u_x": -0.571280739466423
+   },
+   "equation_dreamed": "u_t = -0.2399766*u + -0.57128074*u_x",
+   "equation_epde": "-0.23997659529597298 * u{power: 1.0} + -0.571280739466423 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.001936707307352684,
+   "instability": 2.162382719163059e-07,
+   "score_dreamed": 0.999033410019694,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0020711787310637637,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.57*u_x + -0.24*u",
+   "truth_epde": "-0.57 * du/dx1{power: 1.0} + -0.24 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_biharmonic__n0_s0",
+   "dataset": "nir1_h11_biharmonic",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xxxx"
+   ],
+   "coefficients": {
+    "u_xxxx": -0.01831852503387146
+   },
+   "equation_dreamed": "u_t = -0.018318525*u_xxxx",
+   "equation_epde": "-0.01831852503387146 * d^4u/dx1^4{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.01930531762349787,
+   "instability": 3.925907889823752e-06,
+   "score_dreamed": 0.9905281965213348,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.017695835215081182,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.018*u_xxxx",
+   "truth_epde": "-0.018 * d^4u/dx1^4{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_gauss_reactdiff__n0_s0",
+   "dataset": "nir1_h11_gauss_reactdiff",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u": 0.2702250374495237,
+    "u_xx": 0.1307253718309297
+   },
+   "equation_dreamed": "u_t = 0.27022504*u + 0.13072537*u_xx",
+   "equation_epde": "0.2702250374495237 * u{power: 1.0} + 0.1307253718309297 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.0019579503762128443,
+   "instability": 9.726348610698668e-07,
+   "score_dreamed": 0.9990224515341382,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.002534409405235338,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.13*u_xx + 0.27*u",
+   "truth_epde": "0.13 * d^2u/dx1^2{power: 1.0} + 0.27 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_klein_gordon__n0_s0",
+   "dataset": "nir1_h11_klein_gordon",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_tt",
+   "terms": [
+    "u_xx",
+    "u"
+   ],
+   "coefficients": {
+    "u_xx": 0.49584295900023057,
+    "u": -0.11682313521612211
+   },
+   "equation_dreamed": "u_tt = 0.49584296*u_xx + -0.11682314*u",
+   "equation_epde": "0.49584295900023057 * d^2u/dx1^2{power: 1.0} + -0.11682313521612211 * u{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "wape": 0.0021560647253623492,
+   "instability": 1.2201711934343034e-05,
+   "score_dreamed": 0.9989181861627656,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.016129296481081457,
+   "truth_available": true,
+   "truth_dreamed": "u_tt = 0.49*u_xx + -0.1225*u",
+   "truth_epde": "0.49 * d^2u/dx1^2{power: 1.0} + -0.1225 * u{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_shear__n0_s0",
+   "dataset": "nir1_h11_shear",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "x*u_x"
+   ],
+   "coefficients": {
+    "x*u_x": -1.0004072098675527
+   },
+   "equation_dreamed": "u_t = -1.0004072*x*u_x",
+   "equation_epde": "-1.0004072098675527 * x{power: 1.0, dim: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.0006892202647064656,
+   "instability": 3.6846817329628255e-08,
+   "score_dreamed": 0.9996556087929398,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0004072098675527158,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -1*x*u_x",
+   "truth_epde": "-1.0 * x{power: 1.0, dim: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h11_viscous_burgers__n0_s0",
+   "dataset": "nir1_h11_viscous_burgers",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u*u_x",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u*u_x": -1.0051482374707519,
+    "u_xx": 0.08387833569087484
+   },
+   "equation_dreamed": "u_t = -1.0051482*u*u_x + 0.083878336*u_xx",
+   "equation_epde": "-1.0051482374707519 * u{power: 1.0} * du/dx1{power: 1.0} + 0.08387833569087484 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.014919870867183556,
+   "instability": 4.4396434128889365e-05,
+   "score_dreamed": 0.9926275324192698,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.006425078546342965,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -1*u*u_x + 0.08*u_xx",
+   "truth_epde": "-1.0 * u{power: 1.0} * du/dx1{power: 1.0} + 0.08 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_airy_transport__n0_s0",
+   "dataset": "nir1_h14_airy_transport",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_x",
+    "u_xxx"
+   ],
+   "coefficients": {
+    "u_x": -0.20066720616633946,
+    "u_xxx": -0.030459174222573836
+   },
+   "equation_dreamed": "u_t = -0.20066721*u_x + -0.030459174*u_xxx",
+   "equation_epde": "-0.20066720616633946 * du/dx1{power: 1.0} + -0.030459174222573836 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.004472737385430009,
+   "instability": 9.937206682059124e-07,
+   "score_dreamed": 0.9977730925971158,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.004004902359787867,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.2*u_x + -0.03*u_xxx",
+   "truth_epde": "-0.2 * du/dx1{power: 1.0} + -0.03 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_beam__n0_s0",
+   "dataset": "nir1_h14_beam",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_tt",
+   "terms": [
+    "u_xxxx"
+   ],
+   "coefficients": {
+    "u_xxxx": -0.030414278820889443
+   },
+   "equation_dreamed": "u_tt = -0.030414279*u_xxxx",
+   "equation_epde": "-0.030414278820889443 * d^4u/dx1^4{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "wape": 0.04007794932001733,
+   "instability": 2.975814190072392e-05,
+   "score_dreamed": 0.9807183205775909,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.013809294029648126,
+   "truth_available": true,
+   "truth_dreamed": "u_tt = -0.03*u_xxxx",
+   "truth_epde": "-0.03 * d^4u/dx1^4{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_cubic_saturation__n0_s0",
+   "dataset": "nir1_h14_cubic_saturation",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u^3"
+   ],
+   "coefficients": {
+    "u": 0.5499831380857473,
+    "u^3": -0.5499766313782649
+   },
+   "equation_dreamed": "u_t = 0.54998314*u + -0.54997663*u^3",
+   "equation_epde": "0.5499831380857473 * u{power: 1.0} + -0.5499766313782649 * u{power: 3.0} = du/dx0{power: 1.0}",
+   "wape": 6.837907135402698e-06,
+   "instability": 1.4174038104987372e-10,
+   "score_dreamed": 0.9999965809989404,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 3.704847470270602e-05,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.55*u + -0.55*u^3",
+   "truth_epde": "0.55 * u{power: 1.0} + -0.55 * u{power: 3.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_damped_wave__n0_s0",
+   "dataset": "nir1_h14_damped_wave",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_tt",
+   "terms": [
+    "u_xx",
+    "u_t"
+   ],
+   "coefficients": {
+    "u_xx": 0.4259488685959543,
+    "u_t": -0.22250495366711784
+   },
+   "equation_dreamed": "u_tt = 0.42594887*u_xx + -0.22250495*u_t",
+   "equation_epde": "0.4259488685959543 * d^2u/dx1^2{power: 1.0} + -0.22250495366711784 * du/dx0{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "wape": 0.004301258588527568,
+   "instability": 4.2851324643364316e-07,
+   "score_dreamed": 0.9978583672439176,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.008948456044124755,
+   "truth_available": true,
+   "truth_dreamed": "u_tt = 0.4225*u_xx + -0.22*u_t",
+   "truth_epde": "0.4225 * d^2u/dx1^2{power: 1.0} + -0.22 * du/dx0{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_driven_advection__n0_s0",
+   "dataset": "nir1_h14_driven_advection",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_x",
+    "sin(2*t)*u_x"
+   ],
+   "coefficients": {
+    "u_x": -0.3003491533975623,
+    "sin(2*t)*u_x": -0.20015991933939856
+   },
+   "equation_dreamed": "u_t = -0.30034915*u_x + -0.20015992*sin(2*t)*u_x",
+   "equation_epde": "-0.3003491533975623 * du/dx1{power: 1.0} + -0.20015991933939856 * sin{power: 1.0, freq: 2.0, dim: 0.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.0008062708081010243,
+   "instability": 2.120411903858808e-08,
+   "score_dreamed": 0.999597178768342,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0010651193148872673,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.3*u_x + -0.2*u_x*sin(2*t)",
+   "truth_epde": "-0.3 * du/dx1{power: 1.0} + -0.2 * du/dx1{power: 1.0} * sin{power: 1.0, freq: 2.0, dim: 0.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_hyperdiffusion_growth__n0_s0",
+   "dataset": "nir1_h14_hyperdiffusion_growth",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u_xxxx"
+   ],
+   "coefficients": {
+    "u": 0.2002333392527911,
+    "u_xxxx": -0.012245355103000793
+   },
+   "equation_dreamed": "u_t = 0.20023334*u + -0.012245355*u_xxxx",
+   "equation_epde": "0.2002333392527911 * u{power: 1.0} + -0.012245355103000793 * d^4u/dx1^4{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.009633811947860813,
+   "instability": 1.336761495501598e-06,
+   "score_dreamed": 0.9952283880196762,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0016899340752519214,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.2*u + -0.012*u_xxxx",
+   "truth_epde": "0.2 * u{power: 1.0} + -0.012 * d^4u/dx1^4{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_kpp_front__n0_s0",
+   "dataset": "nir1_h14_kpp_front",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_x"
+   ],
+   "coefficients": {
+    "u_x": -0.6455620728610467
+   },
+   "equation_dreamed": "u_t = -0.64556207*u_x",
+   "equation_epde": "-0.6455620728610467 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.0001010925520439839,
+   "instability": 2.0301128410750424e-10,
+   "score_dreamed": 0.9999494587318078,
+   "verdict": "alias",
+   "verdict_note": "Data-equivalent travelling-front alias: on this single front the reaction-diffusion law and pure advection coincide; the agent returned the simpler advection.",
+   "coeff_rel_error": 1.3310747467092643,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.2*u_xx + 0.5*u + -0.5*u^2",
+   "truth_epde": "0.2 * d^2u/dx1^2{power: 1.0} + 0.5 * u{power: 1.0} + -0.5 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "missing_terms": [
+    "u",
+    "u^2",
+    "u_xx"
+   ],
+   "extra_terms": [
+    "u_x"
+   ],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_linear_ks__n0_s0",
+   "dataset": "nir1_h14_linear_ks",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xx",
+    "u_xxxx"
+   ],
+   "coefficients": {
+    "u_xx": -0.07956830649672827,
+    "u_xxxx": -0.010033826399276783
+   },
+   "equation_dreamed": "u_t = -0.079568306*u_xx + -0.010033826*u_xxxx",
+   "equation_epde": "-0.07956830649672827 * d^2u/dx1^2{power: 1.0} + -0.010033826399276783 * d^4u/dx1^4{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.04351674414781687,
+   "instability": 6.075644392034043e-05,
+   "score_dreamed": 0.9791186193671453,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.005370911769824399,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.08*u_xx + -0.01*u_xxxx",
+   "truth_epde": "-0.08 * d^2u/dx1^2{power: 1.0} + -0.01 * d^4u/dx1^4{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_liouville_growth__n0_s0",
+   "dataset": "nir1_h14_liouville_growth",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "x*u_x"
+   ],
+   "coefficients": {
+    "u": 0.24001377383701206,
+    "x*u_x": -0.24025810189911945
+   },
+   "equation_dreamed": "u_t = 0.24001377*u + -0.2402581*x*u_x",
+   "equation_epde": "0.24001377383701206 * u{power: 1.0} + -0.24025810189911945 * x{power: 1.0, dim: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.00032880224016735996,
+   "instability": 4.305748134845347e-08,
+   "score_dreamed": 0.9998356313888654,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0007615220784712509,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.24*u + -0.24*x*u_x",
+   "truth_epde": "0.24 * u{power: 1.0} + -0.24 * x{power: 1.0, dim: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_h14_variable_diffusivity__n0_s0",
+   "dataset": "nir1_h14_variable_diffusivity",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "x*u_x",
+    "u_xx"
+   ],
+   "coefficients": {
+    "x*u_x": 0.21000312560138604,
+    "u_xx": 0.0700010418677562
+   },
+   "equation_dreamed": "u_t = 0.21000313*x*u_x + 0.070001042*u_xx",
+   "equation_epde": "0.21000312560138604 * x{power: 1.0, dim: 1.0} * du/dx1{power: 1.0} + 0.0700010418677562 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 1.8662573255851085e-10,
+   "instability": 4.237448824584932e-15,
+   "score_dreamed": 0.999999999906685,
+   "verdict": "alias",
+   "verdict_note": "Data-equivalent alias: on this quadratic profile x^2*u_xx and x*u_x are proportional, so the three-term law collapses to the returned two terms.",
+   "coeff_rel_error": 0.5773631591283519,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.07*u_xx + 0.07*x^2*u_xx + 0.14*x*u_x",
+   "truth_epde": "0.07 * d^2u/dx1^2{power: 1.0} + 0.07 * x{power: 2.0, dim: 1.0} * d^2u/dx1^2{power: 1.0} + 0.14 * x{power: 1.0, dim: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [
+    "u_xx*x^2"
+   ],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_harmonic__n0_s0",
+   "dataset": "nir1_harmonic",
+   "tier": "B",
+   "kind": "ode",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_tt",
+   "terms": [
+    "u"
+   ],
+   "coefficients": {
+    "u": -1.6886532257607312
+   },
+   "equation_dreamed": "u_tt = -1.6886532*u",
+   "equation_epde": "-1.6886532257607312 * u{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "wape": 2.7388567148709964e-10,
+   "instability": 1.1154090153655911e-18,
+   "score_dreamed": 0.9999999998630572,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0007969078338868441,
+   "truth_available": true,
+   "truth_dreamed": "u_tt = -1.69*u",
+   "truth_epde": "-1.69 * u{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_logistic__n0_s0",
+   "dataset": "nir1_logistic",
+   "tier": "B",
+   "kind": "ode",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u^2"
+   ],
+   "coefficients": {
+    "u": 0.6499754576410777,
+    "u^2": -0.3249867176484882
+   },
+   "equation_dreamed": "u_t = 0.64997546*u + -0.32498672*u^2",
+   "equation_epde": "0.6499754576410777 * u{power: 1.0} + -0.3249867176484882 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "wape": 3.222134707733146e-05,
+   "instability": 5.2324036381099e-09,
+   "score_dreamed": 0.9999838872293504,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 3.839990737555904e-05,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.65*u + -0.325*u^2",
+   "truth_epde": "0.65 * u{power: 1.0} + -0.325 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_quadratic__n0_s0",
+   "dataset": "nir1_quadratic",
+   "tier": "B",
+   "kind": "ode",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u^2"
+   ],
+   "coefficients": {
+    "u^2": -0.22000633195571992
+   },
+   "equation_dreamed": "u_t = -0.22000633*u^2",
+   "equation_epde": "-0.22000633195571992 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "wape": 1.2129628554001641e-05,
+   "instability": 4.310682063884053e-11,
+   "score_dreamed": 0.9999939352377326,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 2.8781616908719002e-05,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -0.22*u^2",
+   "truth_epde": "-0.22 * u{power: 2.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "nir1_wave__n0_s0",
+   "dataset": "nir1_wave",
+   "tier": "B",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_tt",
+   "terms": [
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_xx": 0.6421189908306721
+   },
+   "equation_dreamed": "u_tt = 0.64211899*u_xx",
+   "equation_epde": "0.6421189908306721 * d^2u/dx1^2{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "wape": 0.001986339283719877,
+   "instability": 1.007635654936059e-07,
+   "score_dreamed": 0.9990087488374113,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0033109231729252023,
+   "truth_available": true,
+   "truth_dreamed": "u_tt = 0.64*u_xx",
+   "truth_epde": "0.64 * d^2u/dx1^2{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {}
+  },
+  {
+   "case_id": "ac__n0_s0",
+   "dataset": "ac",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u",
+    "u^3",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u": 4.9958315688970085,
+    "u^3": -4.993575414103968,
+    "u_xx": 0.00013595572795033206
+   },
+   "equation_dreamed": "u_t = 4.9958316*u + -4.9935754*u^3 + 0.00013595573*u_xx",
+   "equation_epde": "4.9958315688970085 * u{power: 1.0} + -4.993575414103968 * u{power: 3.0} + 0.00013595572795033206 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.003434852528602439,
+   "instability": 0.0027945228314864195,
+   "score_dreamed": 0.9968950850303253,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0010830735395024986,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.0001*u_xx + -5*u^3 + 5*u",
+   "truth_epde": "0.0001 * d^2u/dx1^2{power: 1.0} + -5.0 * u{power: 3.0} + 5.0 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     1
+    ],
+    "original_shape": [
+     51,
+     128
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "burgers__n0_s0",
+   "dataset": "burgers",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u*u_x",
+    "u_xx"
+   ],
+   "coefficients": {
+    "u*u_x": -0.9998695557475473,
+    "u_xx": 0.10109820983898518
+   },
+   "equation_dreamed": "u_t = -0.99986956*u*u_x + 0.10109821*u_xx",
+   "equation_epde": "-0.9998695557475473 * u{power: 1.0} * du/dx1{power: 1.0} + 0.10109820983898518 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.005304664784548232,
+   "instability": 1.122749208174498e-06,
+   "score_dreamed": 0.9973611017265922,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0011004412046955825,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -1*u*u_x + 0.1*u_xx",
+   "truth_epde": "-1.0 * u{power: 1.0} * du/dx1{power: 1.0} + 0.1 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     1
+    ],
+    "original_shape": [
+     101,
+     256
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "burgers_inviscid__n0_s0",
+   "dataset": "burgers_inviscid",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u*u_x"
+   ],
+   "coefficients": {
+    "u*u_x": -1.0000648777473908
+   },
+   "equation_dreamed": "u_t = -1.0000649*u*u_x",
+   "equation_epde": "-1.0000648777473908 * u{power: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 1.9131810805370283e-05,
+   "instability": 5.5381782568090695e-11,
+   "score_dreamed": 0.9999904342499161,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 6.487774739083463e-05,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -1*u*u_x",
+   "truth_epde": "-1.0 * u{power: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     1
+    ],
+    "original_shape": [
+     101,
+     101
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "duffing__n0_s0",
+   "dataset": "duffing",
+   "tier": "C",
+   "kind": "ode",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_tt",
+   "terms": [
+    "u",
+    "u_t",
+    "u^3",
+    "cos(t)"
+   ],
+   "coefficients": {
+    "u": -1.0002276388936342,
+    "u_t": -0.19991111433350936,
+    "u^3": -0.9987529614834054,
+    "cos(t)": 0.2998641622734724
+   },
+   "equation_dreamed": "u_tt = -1.0002276*u + -0.19991111*u_t + -0.99875296*u^3 + 0.29986416*cos(t)",
+   "equation_epde": "-1.0002276388936342 * u{power: 1.0} + -0.19991111433350936 * du/dx0{power: 1.0} + -0.9987529614834054 * u{power: 3.0} + 0.2998641622734724 * cos{power: 1.0, freq: 1.0, dim: 0.0} = d^2u/dx0^2{power: 1.0}",
+   "wape": 0.000319540080131897,
+   "instability": 2.3631464743771542e-07,
+   "score_dreamed": 0.9998401628392615,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0008756703239477404,
+   "truth_available": true,
+   "truth_dreamed": "u_tt = -0.2*u_t + -1*u + -1*u^3 + 0.30000001*cos(1*t)",
+   "truth_epde": "-0.20000000298023224 * du/dx0{power: 1.0} + -1.0 * u{power: 1.0} + -1.0 * u{power: 3.0} + 0.30000001192092896 * cos{power: 1.0, freq: 1.0, dim: 0.0} = d^2u/dx0^2{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1
+    ],
+    "original_shape": [
+     1001
+    ],
+    "resampled_uniform": true
+   }
+  },
+  {
+   "case_id": "heat_solar_1d__n0_s0",
+   "dataset": "heat_solar_1d",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_xx": 9.570644190042618e-07
+   },
+   "equation_dreamed": "u_t = 9.5706442e-07*u_xx",
+   "equation_epde": "9.570644190042618e-07 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.018492283331234864,
+   "instability": 1.5567896527445083e-07,
+   "score_dreamed": 0.9909216583219704,
+   "verdict": "no_truth",
+   "verdict_note": "No declared law for these data; judged by fit only (plain diffusion proposed).",
+   "coeff_rel_error": null,
+   "truth_available": false,
+   "truth_dreamed": null,
+   "truth_epde": null,
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     1
+    ],
+    "original_shape": [
+     576,
+     51
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "kdv__n0_s0",
+   "dataset": "kdv",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u*u_x",
+    "u_xxx"
+   ],
+   "coefficients": {
+    "u*u_x": -6.197242567395126,
+    "u_xxx": -1.1000202828220775
+   },
+   "equation_dreamed": "u_t = -6.1972426*u*u_x + -1.1000203*u_xxx",
+   "equation_epde": "-6.197242567395126 * u{power: 1.0} * du/dx1{power: 1.0} + -1.1000202828220775 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.036955892361973275,
+   "instability": 1.992637447819277e-05,
+   "score_dreamed": 0.9821706231701663,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.03635734334853068,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -6*u*u_x + -1*u_xxx",
+   "truth_epde": "-6.0 * du/dx1{power: 1.0} * u{power: 1.0} + -1.0 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     2
+    ],
+    "original_shape": [
+     201,
+     512
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "kdv_cossin__n0_s0",
+   "dataset": "kdv_cossin",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u*u_x",
+    "u_xxx",
+    "sin(x)*cos(t)"
+   ],
+   "coefficients": {
+    "u*u_x": -5.807192940261416,
+    "u_xxx": -0.9935091405443952,
+    "sin(x)*cos(t)": 0.9892027686366807
+   },
+   "equation_dreamed": "u_t = -5.8071929*u*u_x + -0.99350914*u_xxx + 0.98920277*sin(x)*cos(t)",
+   "equation_epde": "-5.807192940261416 * u{power: 1.0} * du/dx1{power: 1.0} + -0.9935091405443952 * d^3u/dx1^3{power: 1.0} + 0.9892027686366807 * sin{power: 1.0, freq: 1.0, dim: 1.0} * cos{power: 1.0, freq: 1.0, dim: 0.0} = du/dx0{power: 1.0}",
+   "wape": 0.0360678209118773,
+   "instability": 0.011339637600891609,
+   "score_dreamed": 0.976987643999757,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.03134413138499076,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -6*u*u_x + -1*u_xxx + 1*sin(x)*cos(t)",
+   "truth_epde": "-6.0 * du/dx1{power: 1.0} * u{power: 1.0} + -1.0 * d^3u/dx1^3{power: 1.0} + 1.0 * cos(t)sin(x){power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     1
+    ],
+    "original_shape": [
+     81,
+     81
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "kdv_homogen__n0_s0",
+   "dataset": "kdv_homogen",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u*u_x",
+    "u_xxx"
+   ],
+   "coefficients": {
+    "u*u_x": -6.001303987944424,
+    "u_xxx": -1.0007426664442443
+   },
+   "equation_dreamed": "u_t = -6.001304*u*u_x + -1.0007427*u_xxx",
+   "equation_epde": "-6.001303987944424 * u{power: 1.0} * du/dx1{power: 1.0} + -1.0007426664442443 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.0003000985232822385,
+   "instability": 1.442137947348293e-08,
+   "score_dreamed": 0.999849988543722,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0002467046602069616,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -6*u*u_x + -1*u_xxx",
+   "truth_epde": "-6.0 * du/dx1{power: 1.0} * u{power: 1.0} + -1.0 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     1
+    ],
+    "original_shape": [
+     120,
+     480
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "kdv_sga__n0_s0",
+   "dataset": "kdv_sga",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u*u_x",
+    "u_xxx"
+   ],
+   "coefficients": {
+    "u*u_x": -0.9988425035456895,
+    "u_xxx": -0.002547916568674712
+   },
+   "equation_dreamed": "u_t = -0.9988425*u*u_x + -0.0025479166*u_xxx",
+   "equation_epde": "-0.9988425035456895 * u{power: 1.0} * du/dx1{power: 1.0} + -0.002547916568674712 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.03462294462633459,
+   "instability": 4.9841505808094545e-05,
+   "score_dreamed": 0.9832429246800125,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.0011584842041476651,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -1*u*u_x + -0.0025*u_xxx",
+   "truth_epde": "-1.0 * du/dx1{power: 1.0} * u{power: 1.0} + -0.0025 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     2
+    ],
+    "original_shape": [
+     201,
+     512
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "ks__n0_s0",
+   "dataset": "ks",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u*u_x",
+    "u_xx",
+    "u_xxxx"
+   ],
+   "coefficients": {
+    "u*u_x": -0.20943779892649536,
+    "u_xx": -0.41211482601677984,
+    "u_xxxx": -0.5917213374330746
+   },
+   "equation_dreamed": "u_t = -0.2094378*u*u_x + -0.41211483*u_xx + -0.59172134*u_xxxx",
+   "equation_epde": "-0.20943779892649536 * u{power: 1.0} * du/dx1{power: 1.0} + -0.41211482601677984 * d^2u/dx1^2{power: 1.0} + -0.5917213374330746 * d^4u/dx1^4{power: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.9627470398621553,
+   "instability": 0.01654734987011028,
+   "score_dreamed": 0.7466060065970546,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.6157080038088679,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -1*u*u_x + -1*u_xx + -1*u_xxxx",
+   "truth_epde": "-1.0 * u{power: 1.0} * du/dx1{power: 1.0} + -1.0 * d^2u/dx1^2{power: 1.0} + -1.0 * d^4u/dx1^4{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     8
+    ],
+    "original_shape": [
+     251,
+     1024
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "ode__n0_s0",
+   "dataset": "ode",
+   "tier": "C",
+   "kind": "ode",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_tt",
+   "terms": [
+    "u",
+    "t",
+    "sin(2*t)*u_t",
+    "cos(2*t)*u_t",
+    "1"
+   ],
+   "coefficients": {
+    "u": -3.991953842115687,
+    "t": 1.4976634418916068,
+    "sin(2*t)*u_t": -0.9865743332045103,
+    "cos(2*t)*u_t": 0.05044324667515679,
+    "1": -0.031025453241566914
+   },
+   "equation_dreamed": "u_tt = -3.9919538*u + 1.4976634*t + -0.98657433*sin(2*t)*u_t + 0.050443247*cos(2*t)*u_t + -0.031025453",
+   "equation_epde": "-3.991953842115687 * u{power: 1.0} + 1.4976634418916068 * x{power: 1.0, dim: 0.0} + -0.9865743332045103 * sin{power: 1.0, freq: 2.0, dim: 0.0} * du/dx0{power: 1.0} + 0.05044324667515679 * cos{power: 1.0, freq: 2.0, dim: 0.0} * du/dx0{power: 1.0} + -0.031025453241566914 = d^2u/dx0^2{power: 1.0}",
+   "wape": 0.0005890430882093496,
+   "instability": 0.00040298783327218877,
+   "score_dreamed": 0.9995042390898963,
+   "verdict": "extra_terms",
+   "verdict_note": "Extra terms beyond the declared law (small cos(2t)*u_t and constant); the core terms and coefficients are otherwise correct.",
+   "coeff_rel_error": 0.013971303750432925,
+   "truth_available": true,
+   "truth_dreamed": "u_tt = -4*u + -1*u_t*sin(2*t) + 1.5*t",
+   "truth_epde": "-4.0 * u{power: 1.0} + -1.0 * du/dx0{power: 1.0} * sin{power: 1.0, freq: 2.0, dim: 0.0} + 1.5 * x{power: 1.0, dim: 0.0} = d^2u/dx0^2{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [
+    "1",
+    "cos(2*t)*u_t"
+   ],
+   "notes": {
+    "strides": [
+     1
+    ],
+    "original_shape": [
+     320
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "pde_compound__n0_s0",
+   "dataset": "pde_compound",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u*u_xx",
+    "u_x^2"
+   ],
+   "coefficients": {
+    "u*u_xx": 0.6226173856368258,
+    "u_x^2": 0.8649221678873616
+   },
+   "equation_dreamed": "u_t = 0.62261739*u*u_xx + 0.86492217*u_x^2",
+   "equation_epde": "0.6226173856368258 * u{power: 1.0} * d^2u/dx1^2{power: 1.0} + 0.8649221678873616 * du/dx1{power: 2.0} = du/dx0{power: 1.0}",
+   "wape": 0.6307470720856532,
+   "instability": 0.07171966425883439,
+   "score_dreamed": 0.7731478537386149,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.2834287021032224,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 1*u_x^2 + 1*u*u_xx",
+   "truth_epde": "1.0 * du/dx1{power: 2.0} + 1.0 * d^2u/dx1^2{power: 1.0} * u{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     1
+    ],
+    "original_shape": [
+     251,
+     100
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "pde_divide__n0_s0",
+   "dataset": "pde_divide",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xx",
+    "u_x/x"
+   ],
+   "coefficients": {
+    "u_xx": 0.5001219493120148,
+    "u_x/x": -2.0007192229396638
+   },
+   "equation_dreamed": "u_t = 0.50012195*u_xx + -2.0007192*u_x/x",
+   "equation_epde": "0.5001219493120148 * d^2u/dx1^2{power: 1.0} + -2.0007192229396638 * du/dx1{power: 1.0} * x{power: -1.0, dim: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.00042400855311213603,
+   "instability": 2.999938311934017e-08,
+   "score_dreamed": 0.9997880705772806,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.00035385383211631645,
+   "truth_available": true,
+   "truth_dreamed": "u_t = -2*u_x/x + 0.5*u_xx",
+   "truth_epde": "-2.0 * du/dx1{power: 1.0} + 0.5 * d^2u/dx1^2{power: 1.0} * x{power: 1.0, dim: 1.0} = du/dx0{power: 1.0} * x{power: 1.0, dim: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     1
+    ],
+    "original_shape": [
+     251,
+     100
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "pdecomp_ode_simple__n0_s0",
+   "dataset": "pdecomp_ode_simple",
+   "tier": "C",
+   "kind": "ode",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_tt",
+   "terms": [
+    "u"
+   ],
+   "coefficients": {
+    "u": -0.9986715004239922
+   },
+   "equation_dreamed": "u_tt = -0.9986715*u",
+   "equation_epde": "-0.9986715004239922 * u{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "wape": 2.2883019831565884e-10,
+   "instability": 6.947102484717729e-21,
+   "score_dreamed": 0.9999999998855849,
+   "verdict": "equivalent_form",
+   "verdict_note": "Equivalent form: u_tt = -u holds pointwise on this signal although the declared truth is the first-order form u_t = cos(t) - 1.3*sin(t).",
+   "coeff_rel_error": 1.1707946600364765,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 1*cos(t) + -1.3*sin(t)",
+   "truth_epde": "1.0 * cos{power: 1.0, freq: 1.0, dim: 0.0} + -1.3 * sin{power: 1.0, freq: 1.0, dim: 0.0} = du/dx0{power: 1.0}",
+   "missing_terms": [
+    "cos(t)",
+    "sin(t)"
+   ],
+   "extra_terms": [
+    "u"
+   ],
+   "notes": {
+    "strides": [
+     1
+    ],
+    "original_shape": [
+     200
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "pdecomp_pde_divide__n0_s0",
+   "dataset": "pdecomp_pde_divide",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_t",
+   "terms": [
+    "u_xx",
+    "u_x/x"
+   ],
+   "coefficients": {
+    "u_xx": 0.2500609746560074,
+    "u_x/x": -1.0003596114698319
+   },
+   "equation_dreamed": "u_t = 0.25006097*u_xx + -1.0003596*u_x/x",
+   "equation_epde": "0.2500609746560074 * d^2u/dx1^2{power: 1.0} + -1.0003596114698319 * du/dx1{power: 1.0} * x{power: -1.0, dim: 1.0} = du/dx0{power: 1.0}",
+   "wape": 0.00042400855311213603,
+   "instability": 2.999938311934017e-08,
+   "score_dreamed": 0.9997880705772806,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.00035385383211631645,
+   "truth_available": true,
+   "truth_dreamed": "u_t = 0.25*u_xx + -1*u_x/x",
+   "truth_epde": "0.25 * d^2u/dx1^2{power: 1.0} + -1.0 * 1/x{power: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     1
+    ],
+    "original_shape": [
+     251,
+     100
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "pend_single__n0_s0",
+   "dataset": "pend_single",
+   "tier": "C",
+   "kind": "ode",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_tt",
+   "terms": [
+    "u",
+    "u_t"
+   ],
+   "coefficients": {
+    "u": -65.01862633054476,
+    "u_t": -0.6052232243131414
+   },
+   "equation_dreamed": "u_tt = -65.018626*u + -0.60522322*u_t",
+   "equation_epde": "-65.01862633054476 * u{power: 1.0} + -0.6052232243131414 * du/dx0{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "wape": 0.873202850541436,
+   "instability": 2.9366343583065433,
+   "score_dreamed": 0.39393455648656167,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.003443724672006908,
+   "truth_available": true,
+   "truth_dreamed": "u_tt = -64.8*u + -0.65*u_t",
+   "truth_epde": "-64.8 * theta{power: 1.0} + -0.65 * dtheta/dx0{power: 1.0} = d^2theta/dx0^2{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1
+    ],
+    "original_shape": [
+     5000
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "vdp__n0_s0",
+   "dataset": "vdp",
+   "tier": "C",
+   "kind": "ode",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_tt",
+   "terms": [
+    "u",
+    "u_t",
+    "u^2*u_t"
+   ],
+   "coefficients": {
+    "u": -0.9995862554994936,
+    "u_t": 0.19926195041314992,
+    "u^2*u_t": -0.1989792821856376
+   },
+   "equation_dreamed": "u_tt = -0.99958626*u + 0.19926195*u_t + -0.19897928*u^2*u_t",
+   "equation_epde": "-0.9995862554994936 * u{power: 1.0} + 0.19926195041314992 * du/dx0{power: 1.0} + -0.1989792821856376 * u{power: 2.0} * du/dx0{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "wape": 0.00017733898579174492,
+   "instability": 2.9642966667919053e-07,
+   "score_dreamed": 0.9999111980140846,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.001275759236873544,
+   "truth_available": true,
+   "truth_dreamed": "u_tt = -0.2*u^2*u_t + 0.2*u_t + -1*u",
+   "truth_epde": "-0.2 * u{power: 2.0} * du/dx0{power: 1.0} + 0.2 * du/dx0{power: 1.0} + -1.0 * u{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1
+    ],
+    "original_shape": [
+     320
+    ],
+    "resampled_uniform": false
+   }
+  },
+  {
+   "case_id": "wave__n0_s0",
+   "dataset": "wave",
+   "tier": "C",
+   "kind": "pde_1d",
+   "noise": 0.0,
+   "seed": 0,
+   "target": "u_tt",
+   "terms": [
+    "u_xx"
+   ],
+   "coefficients": {
+    "u_xx": 0.03975169688171635
+   },
+   "equation_dreamed": "u_tt = 0.039751697*u_xx",
+   "equation_epde": "0.03975169688171635 * d^2u/dx1^2{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "wape": 0.0371751216075217,
+   "instability": 1.1254839611546811e-05,
+   "score_dreamed": 0.9820730395759254,
+   "verdict": "exact",
+   "verdict_note": "Agent terms and target match the declared law.",
+   "coeff_rel_error": 0.006207577957091301,
+   "truth_available": true,
+   "truth_dreamed": "u_tt = 0.04*u_xx",
+   "truth_epde": "0.04 * d^2u/dx1^2{power: 1.0} = d^2u/dx0^2{power: 1.0}",
+   "missing_terms": [],
+   "extra_terms": [],
+   "notes": {
+    "strides": [
+     1,
+     1
+    ],
+    "original_shape": [
+     81,
+     81
+    ],
+    "resampled_uniform": false
+   }
+  }
+ ]
+}
