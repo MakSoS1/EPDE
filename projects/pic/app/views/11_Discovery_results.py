@@ -23,17 +23,8 @@ is_public = public_results_ui.choose_collection(bool(private_rows))
 public_records = {}
 public_group = None
 if is_public:
-    public_results_ui.show_agent_bench()
-    groups = public_results_ui.public_groups()
-    if groups:
-        public_group = public_results_ui.choose_example(groups)
-        rows, public_records = public_examples.jobs_and_results([public_group])
-        if st.button("Compare this example", icon=":material/compare_arrows:"):
-            st.session_state["discovery_compare_key"] = public_group["input_key"]
-            st.switch_page("views/12_Discovery_compare.py")
-    else:
-        rows = []
-        st.info("No public examples are bundled with this build.")
+    public_results_ui.show_unified_public_results()
+    rows = []
 else:
     rows = private_rows
     with st.container(border=True):
@@ -103,7 +94,9 @@ def live_status():
         st.caption(f"{len(active)} experiment(s) running or queued; this list updates automatically.")
 
 
-if not rows:
+if is_public:
+    pass  # the unified public browser above already rendered this collection
+elif not rows:
     st.info("No experiments yet. Start in Run a search, or import a local results ZIP.")
 else:
     if not is_public:

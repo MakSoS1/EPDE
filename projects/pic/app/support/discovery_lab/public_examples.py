@@ -66,53 +66,58 @@ def load_library(directory=PUBLIC_DIR):
     return result
 
 
-AGENT_BENCH_VERDICTS = {'exact', 'alias', 'equivalent_form', 'extra_terms', 'different', 'no_truth'}
+UNIFIED_VERDICTS = {'exact', 'not_exact', 'unscored', 'no_truth'}
 
 
-def load_agent_bench(directory=PUBLIC_DIR):
-    """All precomputed LLM-agent bench runs (one record per case, checked shape).
+def load_unified_runs(directory=PUBLIC_DIR):
+    """Every bundled public run across all methods (summary rows, checked shape).
 
-    Separate from the curated multi-method groups: these records carry only
-    the agent's equation and metrics, never visitor data or input arrays.
+    One row per run: native advisor-campaign records (Tier A, Suggested v1)
+    plus the LLM-agent bench (Tiers A/B/C). Full records for the curated
+    groups live in separate ``record_file`` entries; rows here carry only
+    equations and metrics, never visitor data or input arrays.
     """
     root = Path(directory).resolve()
-    path = root / 'agent_bench.json'
+    path = root / 'unified_runs.json'
     if not path.is_file():
-        return {'cases': []}
+        return {'runs': []}
     if path.is_symlink() or not path.resolve().is_relative_to(root):
-        raise ValueError('Agent bench file is unavailable')
-    if path.stat().st_size > 2_000_000:
-        raise ValueError('Agent bench file exceeds the size limit')
+        raise ValueError('Unified runs file is unavailable')
+    if path.stat().st_size > 4_000_000:
+        raise ValueError('Unified runs file exceeds the size limit')
     payload = json.loads(path.read_text(encoding='utf-8'))
-    cases = payload.get('cases') if isinstance(payload, dict) else None
-    if payload.get('schema') != 'epde-agent-bench/1' or not isinstance(cases, list) or len(cases) > 500:
-        raise ValueError('Invalid agent bench file')
-    required = {'case_id', 'dataset', 'tier', 'kind', 'noise', 'seed', 'target', 'terms',
-                'coefficients', 'equation_dreamed', 'wape', 'verdict'}
-    for case in cases:
-        if not isinstance(case, dict) or not required <= case.keys():
-            raise ValueError('Agent bench case is missing fields')
-        if case['verdict'] not in AGENT_BENCH_VERDICTS or not isinstance(case['terms'], list) \
-                or not isinstance(case['coefficients'], dict) or not case['equation_dreamed']:
-            raise ValueError('Agent bench case is invalid')
+    runs = payload.get('runs') if isinstance(payload, dict) else None
+    if payload.get('schema') != 'epde-public-runs/1' or not isinstance(runs, list) or len(runs) > 1000:
+        raise ValueError('Invalid unified runs file')
+    required = {'run_id', 'dataset', 'dataset_title', 'kind', 'set', 'noise', 'seed',
+                'method', 'method_label', 'equation_plain', 'verdict'}
+    for run in runs:
+        if not isinstance(run, dict) or not required <= run.keys():
+            raise ValueError('Unified run is missing fields')
+        if run['verdict'] not in UNIFIED_VERDICTS or run['method'] not in METHODS \
+                or run['set'] not in ('A', 'B', 'C'):
+            raise ValueError('Unified run is invalid')
     return payload
 
 
-def filter_agent_bench(cases, query='', tiers=None, verdicts=None, noises=None):
-    """Filter bench cases by text, tier letters, verdict keys and noise levels."""
+def filter_unified_runs(runs, query='', methods=None, sets=None, verdicts=None, noises=None):
+    """Filter unified runs by text, method keys, dataset sets, verdicts, noise."""
     q = (query or '').casefold()
     out = []
-    for case in cases:
-        if tiers is not None and case.get('tier') not in tiers:
+    for run in runs:
+        if methods is not None and run.get('method') not in methods:
             continue
-        if verdicts is not None and case.get('verdict') not in verdicts:
+        if sets is not None and run.get('set') not in sets:
             continue
-        if noises is not None and float(case.get('noise', 0)) not in noises:
+        if verdicts is not None and run.get('verdict') not in verdicts:
             continue
-        if q and q not in (str(case.get('dataset', '')) + ' ' + str(case.get('case_id', '')) + ' '
-                           + str(case.get('equation_dreamed', ''))).casefold():
+        if noises is not None and float(run.get('noise', 0)) not in noises:
             continue
-        out.append(case)
+        if q and q not in (str(run.get('dataset_title', '')) + ' ' + str(run.get('dataset', ''))
+                           + ' ' + str(run.get('equation_plain', '')) + ' '
+                           + str(run.get('method_label', ''))).casefold():
+            continue
+        out.append(run)
     return out
 
 

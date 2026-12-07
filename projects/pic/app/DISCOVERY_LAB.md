@@ -239,10 +239,12 @@ DreamED→EPDE text lives in `support/discovery_lab/dreamed_translate.py`.
 A full 72-case agent bench (all compatible registry datasets) is recorded
 in the owner's NIR notes; structurally exact on 67/71 cases with a known
 truth, with coefficient attenuation on 2%-noise cases from central
-differences. All 72 runs are bundled as `public_results/agent_bench.json`
-(schema `epde-agent-bench/1`, loader `public_examples.load_agent_bench`)
-and browsable with filters on the Results page under Public results,
-above the curated five-method examples.
+differences. All public runs — the 72 agent-bench runs plus the native
+Suggested-v1 campaign records for the Tier-A datasets (198 runs, 48
+datasets) — are bundled as `public_results/unified_runs.json`
+(schema `epde-public-runs/1`, loader `public_examples.load_unified_runs`)
+and browsable in one filterable table on the Results page under Public
+results; the curated five-method examples remain on the Compare page.
 
 Live mode is **not** enabled by these records: `worker._run_llm` still
 awaits the DreamED HTTP adapter (upload CSV → `POST /api/v1/jobs` →

@@ -36,42 +36,44 @@ def test_packaged_public_groups_have_four_real_methods_and_verified_inputs():
             assert run['sha256']==hashlib.sha256(run['raw']).hexdigest()
 
 
-def test_agent_bench_library_has_all_runs_and_verdicts():
+def test_unified_runs_library_has_all_methods_and_verdicts():
     module=importlib.import_module('support.discovery_lab.public_examples')
-    payload=module.load_agent_bench()
-    cases=payload['cases']
-    assert len(cases)==72
-    assert len({c['dataset'] for c in cases})==48
+    payload=module.load_unified_runs()
+    runs=payload['runs']
+    assert len(runs)==198
+    assert len({r['dataset'] for r in runs})==48
+    assert {r['method'] for r in runs}=={'epde','pdecomp','deepmod','discover','llm'}
+    assert all(r['dataset_title'] and not r['dataset_title'].startswith('nir1') for r in runs)
     verdicts={}
-    for c in cases:
-        verdicts[c['verdict']]=verdicts.get(c['verdict'],0)+1
-        assert c['equation_dreamed'] and c['terms'] and isinstance(c['coefficients'],dict)
-        assert isinstance(c['wape'],(int,float))
-    assert verdicts['exact']==67
-    assert verdicts['no_truth']==1
-    assert sum(1 for c in cases if c['truth_available'])==71
+    for r in runs:
+        verdicts[r['verdict']]=verdicts.get(r['verdict'],0)+1
+        assert r['equation_plain']
+    assert verdicts=={'exact':74,'not_exact':94,'unscored':29,'no_truth':1}
+    assert sum(r['verdict']=='exact' for r in runs if r['method']=='llm')==63
+    assert sum(bool(r['record_file']) for r in runs)==15
 
 
-def test_agent_bench_filter_logic():
+def test_unified_runs_filter_logic():
     module=importlib.import_module('support.discovery_lab.public_examples')
-    cases=module.load_agent_bench()['cases']
-    assert len(module.filter_agent_bench(cases,tiers={'A'}))==32
-    assert len(module.filter_agent_bench(cases,verdicts={'exact'}))==67
-    assert len(module.filter_agent_bench(cases,noises={2.0}))==16
-    assert len(module.filter_agent_bench(cases,query='kpp'))==1
-    assert len(module.filter_agent_bench(cases,tiers=set()))==0
+    runs=module.load_unified_runs()['runs']
+    assert len(module.filter_unified_runs(runs,methods={'llm'}))==72
+    assert len(module.filter_unified_runs(runs,sets={'A'}))==158
+    assert len(module.filter_unified_runs(runs,verdicts={'exact'}))==74
+    assert len(module.filter_unified_runs(runs,noises={2.0}))==78
+    assert len(module.filter_unified_runs(runs,query='burgers'))==23
+    assert len(module.filter_unified_runs(runs,methods=set()))==0
 
 
-def test_agent_bench_section_rendered_on_public_results():
+def test_unified_public_results_section_rendered():
     with tempfile.TemporaryDirectory() as td,patch.object(queue,'ROOT',Path(td)),\
             patch.object(queue,'ensure_manager',side_effect=AssertionError('must not execute')):
         app=AppTest.from_file(str(APP/'Home.py'),default_timeout=60).run()
         app.switch_page('views/11_Discovery_results.py').run()
         assert not app.exception
         headings=[str(x.value) for x in app.subheader]+[str(x.value) for x in app.markdown]
-        assert any('LLM-agent bench' in h for h in headings)
-        assert any('Inspect agent run'==str(x.label) for x in app.selectbox)
-        assert any('Curated examples' in h for h in headings)
+        assert any('all methods, all runs' in h for h in headings)
+        assert any('Inspect run'==str(x.label) for x in app.selectbox)
+        assert not any('Public example'==str(x.label) for x in app.selectbox)
 
 
 def test_public_loader_returns_independent_copies():
@@ -96,7 +98,7 @@ def test_empty_private_session_opens_public_examples_without_creating_jobs():
         app.switch_page('views/11_Discovery_results.py').run()
         assert not app.exception
         assert any('Public results' in str(x.value) for x in app.get('button_group'))
-        assert any(w.label=='Public example' for w in app.selectbox)
+        assert any(w.label=='Inspect run' for w in app.selectbox)
         assert not any(b.label=='Delete this result' for b in app.button)
         assert not list(Path(td).glob('owners/*/jobs/*/request.json'))
 

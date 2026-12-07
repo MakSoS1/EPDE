@@ -28,7 +28,7 @@ try{
     for(const frame of [...page.frames()].reverse()){
       const wake=frame.getByText('Yes, get this app back up!',{exact:true}).first();
       if(!woken&&await wake.isVisible()){await wake.click();woken=true;}
-      const example=frame.getByRole('combobox',{name:'Public example',exact:true});
+      const example=frame.getByRole('combobox',{name:'Inspect run',exact:true});
       const results=frame.getByRole('link',{name:/Results/}).first();
       if(await example.isVisible()||await results.isVisible()){
         app=frame;
@@ -39,7 +39,7 @@ try{
     if(!ready)await page.waitForTimeout(1200);
   }
   if(!ready)throw Error('Public Results navigation unavailable');
-  await app.getByRole('combobox',{name:'Public example',exact:true}).waitFor({timeout:90000});
+  await app.getByRole('combobox',{name:'Inspect run',exact:true}).waitFor({timeout:90000});
   await settle();
   if(await app.getByRole('button',{name:/Delete this result$/}).count())
     throw Error('Public results must be read-only');
@@ -61,7 +61,7 @@ try{
   await app.getByRole('link',{name:/Results/}).first().click();await settle();
   await app.getByText(/No experiments yet/).waitFor();
   await click(group('Result collection').getByText('Public results',{exact:true}));
-  await app.getByRole('combobox',{name:'Public example',exact:true}).waitFor();
+  await app.getByRole('combobox',{name:'Inspect run',exact:true}).waitFor();
   await click(app.getByRole('button',{name:/Try this dataset in Lab$/}));
   await app.getByRole('button',{name:/Next: configure methods/}).waitFor();
   await screen('05-example-to-lab');
