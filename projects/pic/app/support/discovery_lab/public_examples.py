@@ -13,7 +13,7 @@ import re
 from .portable import input_key
 
 PUBLIC_DIR=Path(__file__).resolve().parents[3]/'public_results'
-METHODS={'epde','pdecomp','deepmod','discover'}
+METHODS={'epde','pdecomp','deepmod','discover','llm'}
 
 
 def load_library(directory=PUBLIC_DIR):

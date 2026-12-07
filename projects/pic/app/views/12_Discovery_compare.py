@@ -82,12 +82,12 @@ else:
     defaults, seen_methods = [], set()
     for member in members:
         method = results[member["id"]].get("method")
-        if method not in seen_methods and len(defaults) < 4:
+        if method not in seen_methods and len(defaults) < 5:
             defaults.append(member["id"])
             seen_methods.add(method)
-    defaults += [identifier for identifier in names if identifier not in defaults][:4-len(defaults)]
+    defaults += [identifier for identifier in names if identifier not in defaults][:5-len(defaults)]
     picked=st.multiselect("Select runs",list(names),
-                         default=defaults,max_selections=4,format_func=names.get)
+                         default=defaults,max_selections=5,format_func=names.get)
     chosen=[(names[i],results[i]) for i in picked]
     if chosen:
         first=chosen[0][1]

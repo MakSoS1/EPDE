@@ -223,7 +223,7 @@ def _run_llm(req, folder):
     import urllib.request
     url = os.environ.get("EPDE_LLM_SERVICE_URL", "")
     if not url:
-        return {"status": "unsupported", "reason": "LLM adapter awaits Yaroslav's private service"}
+        return {"status": "unsupported", "reason": "LLM adapter awaits the DreamED (epde-one-shot) HTTP adapter; see DISCOVERY_LAB.md"}
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
         raise ValueError("LLM service URL is not a valid HTTP(S) endpoint")

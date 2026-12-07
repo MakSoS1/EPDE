@@ -25,7 +25,7 @@ def test_packaged_public_groups_have_four_real_methods_and_verified_inputs():
     assert len(groups)>=2
     for group in groups:
         runs=group['runs']
-        assert {r['record']['method'] for r in runs}=={'epde','pdecomp','deepmod','discover'}
+        assert {r['record']['method'] for r in runs}=={'epde','pdecomp','deepmod','discover','llm'}
         assert len({input_key(r['record']) for r in runs})==1
         assert input_key(runs[0]['record']) is not None
         for run in runs:
@@ -63,12 +63,12 @@ def test_empty_private_session_opens_public_examples_without_creating_jobs():
         assert not list(Path(td).glob('owners/*/jobs/*/request.json'))
 
 
-def test_public_compare_selects_all_four_methods_and_explains_unscored_results():
+def test_public_compare_selects_all_five_methods_and_explains_unscored_results():
     with tempfile.TemporaryDirectory() as td,patch.object(queue,'ROOT',Path(td)):
         app=AppTest.from_file(str(APP/'Home.py'),default_timeout=60).run()
         app.switch_page('views/12_Discovery_compare.py').run()
         assert not app.exception
         picked=next(x for x in app.multiselect if x.label=='Select runs')
-        assert len(picked.value)==4
+        assert len(picked.value)==5
         assert any(t.label=='Insights' for t in app.tabs)
         assert any('curated' in c.value.lower() for c in app.caption)

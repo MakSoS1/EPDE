@@ -226,6 +226,29 @@ Reply schema example (illustrative numbers, **not actual measured results**):
 
 The remote service must disclose its objective definitions and perform its own coefficient fitting, verification, request/token limits and API-spend accounting. The browser never controls model URLs or arbitrary prompts. A future iterative agent can keep this output contract while extending metadata. The current sample transport does not include complete grid-shape semantics or physical units; agree on them before claiming generic PDE support.
 
+## DreamED / LLM-agent status (2026-12-07)
+
+The three public examples now also carry a precomputed **LLM-agent** run
+(`*-llm.json`, method `llm`): the same frozen inputs as the four native
+methods, answered with the DreamED handoff protocol of the private
+`ryzhy1/epde-one-shot` service (structure only; coefficients by its
+`EquationFitter` on central differences, objectives WAPE/instability),
+produced offline by an OpenCode agent bench on the owner's PC — no hosted
+LLM key is involved, and no visitor data are published. Translation
+DreamED→EPDE text lives in `support/discovery_lab/dreamed_translate.py`.
+A full 72-case agent bench (all compatible registry datasets) is recorded
+in the owner's NIR notes; structurally exact on 67/71 cases with a known
+truth, with coefficient attenuation on 2%-noise cases from central
+differences.
+
+Live mode is **not** enabled by these records: `worker._run_llm` still
+awaits the DreamED HTTP adapter (upload CSV → `POST /api/v1/jobs` →
+poll → translate). The intended deployment is local/self-hosted only:
+the owner runs epde-one-shot (Docker, own Polza/OpenRouter key in its
+`.env`, or Ollama) and sets `EPDE_LLM_SERVICE_URL` on the demo server;
+keys are never typed into the browser and never stored by Streamlit.
+See the owner's integration plan for the adapter/BYOK design.
+
 ## Limits and security
 
 - Only lightweight built-in records are offered; no Navier–Stokes demo.
