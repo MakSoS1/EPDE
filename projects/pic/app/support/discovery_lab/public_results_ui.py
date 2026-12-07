@@ -87,18 +87,17 @@ def show_agent_bench():
     b.metric('Datasets', len({c['dataset'] for c in cases}))
     c.metric('Exact structure', f"{exact}/{with_truth}",
              help='Agent target and terms match the declared law exactly.')
-    d.metric('Median coeff. error (clean, exact)',
+    d.metric('Median coeff. error',
              f"{statistics.median(clean_errors) * 100:.1f}%" if clean_errors else '—',
-             help='Relative coefficient error on noise-free exact runs. On 2%-noise runs '
-                  'central differences attenuate coefficients strongly; see run details.')
+             help='Noise-free exact runs only. On 2%-noise runs central differences '
+                  'attenuate coefficients strongly; see run details.')
     f1, f2, f3, f4 = st.columns([2.2, 1.1, 1.4, 1])
     query = f1.text_input('Search agent runs', placeholder='Dataset or term, e.g. burgers',
                           key='agent_bench_search')
     tiers = f2.pills('Tier', ['A', 'B', 'C'], selection_mode='multi', default=['A', 'B', 'C'],
                      key='agent_bench_tiers')
-    verdict_choice = f3.pills('Verdict', ['All'] + list(VERDICT_LABELS.values()),
-                              selection_mode='single', default='All',
-                              key='agent_bench_verdict') or 'All'
+    verdict_choice = f3.selectbox('Verdict', ['All'] + list(VERDICT_LABELS.values()),
+                                  key='agent_bench_verdict') or 'All'
     noise_choice = f4.pills('Noise', ['All', '0%', '2%'], selection_mode='single', default='All',
                             key='agent_bench_noise') or 'All'
     verdicts = None if verdict_choice == 'All' else {
@@ -118,7 +117,7 @@ def show_agent_bench():
         'WAPE': c['wape'], 'Score': c['score_dreamed'], 'Verdict': _verdict_label(c),
         'Coeff. err': (f"{c['coeff_rel_error'] * 100:.1f}%" if c['coeff_rel_error'] is not None else '—'),
     } for c in filtered]
-    st.dataframe(rows, hide_index=True, width='stretch', column_config={
+    st.dataframe(rows, hide_index=True, width='stretch', height=360, column_config={
         'Agent equation': st.column_config.TextColumn(width='large'),
         'WAPE': st.column_config.NumberColumn(format='%.4g'),
         'Score': st.column_config.NumberColumn(format='%.3f'),
