@@ -229,18 +229,19 @@ def show_unified_public_results():
              help='Runs whose selected equation has exactly the declared law\'s terms. '
                   'Unscored runs (no shared structural scoring) and runs without a known '
                   'law are excluded from the denominator.')
-    f1, f2, f3, f4, f5 = st.columns([2.2, 1.6, 1.3, 1, 1.2])
+    f1, f2, f3 = st.columns([3, 1.3, 1.1])
     query = f1.text_input('Search runs', placeholder='Dataset title, name or term…',
                           key='unified_search')
-    method_labels = [lab_ui.METHOD_NAMES[m] for m in _METHOD_ORDER]
-    method_choices = f2.pills('Method', method_labels, selection_mode='multi',
-                              default=method_labels, key='unified_methods')
-    set_choices = f3.pills('Dataset set', _SET_OPTIONS, selection_mode='multi',
-                           default=list(_SET_OPTIONS), key='unified_sets')
-    noise_choice = f4.pills('Noise', ['All', '0%', '2%'], selection_mode='single',
-                            default='All', key='unified_noise') or 'All'
-    verdict_choice = f5.selectbox('Verdict', ['All'] + list(VERDICT_LABELS.values()),
+    verdict_choice = f2.selectbox('Verdict', ['All'] + list(VERDICT_LABELS.values()),
                                   key='unified_verdict') or 'All'
+    noise_choice = f3.pills('Noise', ['All', '0%', '2%'], selection_mode='single',
+                            default='All', key='unified_noise') or 'All'
+    g1, g2 = st.columns([3, 2])
+    method_labels = [lab_ui.METHOD_NAMES[m] for m in _METHOD_ORDER]
+    method_choices = g1.pills('Method', method_labels, selection_mode='multi',
+                              default=method_labels, key='unified_methods')
+    set_choices = g2.pills('Dataset set', _SET_OPTIONS, selection_mode='multi',
+                           default=list(_SET_OPTIONS), key='unified_sets')
     methods = {m for m in _METHOD_ORDER
                if lab_ui.METHOD_NAMES[m] in (method_choices or [])}
     sets = {s.split(' ')[0] for s in (set_choices or [])}
