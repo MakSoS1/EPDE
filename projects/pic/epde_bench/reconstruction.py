@@ -268,7 +268,7 @@ def simulate_ode(problem, system, search, data=None, horizon=None, start_fractio
 def simulate_pde(problem, system, search, data=None):
     """Method-of-lines reconstruction for explicit first-time-order 1-D PDEs.
 
-    Spatial derivatives up to order two use the supplied spatial grid. End
+    Spatial derivatives up to order four use the supplied spatial grid. End
     values stay at the initial condition (Dirichlet); future observed fields
     never enter the solver. Unsupported forms return None. This checks a
     fitted equation, and does not claim a held-out training protocol.
@@ -301,6 +301,9 @@ def simulate_pde(problem, system, search, data=None):
         raise ValueError('PDE coordinates must be strictly increasing')
     variables = problem.variables
     initial = {v: np.asarray(data[v])[0].copy() for v in variables}
+    extras = {label: np.asarray(array, dtype=float)
+              for label, (array, _) in (problem.extra_arrays or {}).items()
+              if np.shape(array) == problem.shape}
     n = len(x) - 2
 
     def rhs(time, state):
@@ -315,6 +318,13 @@ def simulate_pde(problem, system, search, data=None):
                                - (field[1:-1] - field[:-2]) / left) / (left + right)
             second[0], second[-1] = second[1], second[-2]
             arrays[f'd^2{v}/dx1^2'] = second
+            # third and fourth orders: the same stencils applied to the second derivative
+            arrays[f'd^3{v}/dx1^3'] = np.gradient(second, x, edge_order=2)
+            fourth = np.empty_like(field, dtype=float)
+            fourth[1:-1] = 2 * ((second[2:] - second[1:-1]) / right
+                               - (second[1:-1] - second[:-2]) / left) / (left + right)
+            fourth[0], fourth[-1] = fourth[1], fourth[-2]
+            arrays[f'd^4{v}/dx1^4'] = fourth
         outputs = []
         for var in variables:
             terms, constant, coef_target = forms[var]
@@ -330,6 +340,13 @@ def simulate_pde(problem, system, search, data=None):
                     elif name in ('sin', 'cos'):
                         coordinate = time if params.get('dim', 1) == 0 else x
                         factor = getattr(np, name)(params.get('freq', 1) * coordinate)
+                    elif name == '1/x':
+                        factor = 1.0 / x
+                    elif name in extras:
+                        # a given field of (t, x): linear in time between stored rows
+                        k = int(np.clip(np.searchsorted(t, time) - 1, 0, len(t) - 2))
+                        w = (time - t[k]) / (t[k + 1] - t[k])
+                        factor = (1 - w) * extras[name][k] + w * extras[name][k + 1]
                     else:
                         raise KeyError(name)
                     product *= factor ** params.get('power', 1)
