@@ -13,6 +13,24 @@ from functools import reduce
 from abc import ABC, abstractmethod, abstractproperty
 
 
+def prepare_field(name, observed, grids, order, pipeline, supplied=None):
+    """Produce a field and its aligned, axis-major derivative columns from the observations."""
+    if supplied is None:
+        field, stack = pipeline.run(observed.copy(), grid=grids, max_order=order)
+    else:
+        field, stack = observed, supplied
+    field, stack = np.asarray(field), np.asarray(stack)
+    ncols = int(order) * observed.ndim if np.isscalar(order) else sum(order)
+    expected = (observed.size, ncols)
+    if field.shape != observed.shape:
+        raise ValueError(f'{name}: processed field shape {field.shape} differs from {observed.shape}')
+    if field.dtype.kind not in 'fiu' or not np.isfinite(field).all():
+        raise ValueError(f'Preprocessed field {name!r} must contain finite real numbers')
+    if stack.shape != expected or stack.dtype.kind not in 'fiu' or not np.isfinite(stack).all():
+        raise ValueError(f'{name}: derivatives must be finite with shape {expected}, got {stack.shape}')
+    return field, stack
+
+
 class GeneralizedPrepBuilder(ABC):
     def __init__(self):
         pass
@@ -116,6 +134,25 @@ class PreprocessingPipe(object):
             self.smoother_kwargs['grid'] = grid
         if 'grid' in self.deriv_calculator_kwargs.keys():
             self.deriv_calculator_kwargs['grid'] = grid
+
+    def edge_reach(self, data, max_order: Union[list, int] = 1):
+        """Samples per end of every axis whose derivatives the pipeline corrupts at the edges (one
+        int per axis): the smoother's bias reach plus the calculator's own, both asked of the
+        objects with the kwargs they run with. None when either does not say (no ``edge_reach``,
+        or it returns None)."""
+        shape = np.shape(data)
+        if self.smoother is None:
+            smoothed = [0] * len(shape)
+        else:
+            hook = getattr(self.smoother, 'edge_reach', None)
+            smoothed = None if hook is None else hook(shape, **self.smoother_kwargs)
+        hook = getattr(self.deriv_calculator, 'edge_reach', None)
+        kwargs = {key: value for key, value in self.deriv_calculator_kwargs.items()
+                  if key not in ('grid', 'max_order')}
+        own = None if hook is None else hook(data, max_order, **kwargs)
+        if smoothed is None or own is None:
+            return None
+        return [int(s) + int(o) for s, o in zip(smoothed, own)]
 
     def run(self, data, grid=None, max_order: Union[list, int] = 1):
         """

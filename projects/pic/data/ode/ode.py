@@ -153,7 +153,7 @@ def ODE_discovery(foldername, noise_level):
     factors_max_number = {'factors_num': [1, 2], 'probas': [0.65, 0.35]}
 
     _, trajectory = epde_search_obj.createTrajectory({'u': noised_data}, domain, cache_id=0)
-    epde_search_obj.fit(data=[trajectory], max_deriv_order=(2, 3), data_fun_pow=3,
+    epde_search_obj.fit(data=[trajectory], max_deriv_order=(2,), data_fun_pow=3,
                         equation_terms_max_number=5,
                         additional_tokens=[trig_tokens, grid_tokens],
                         equation_factors_max_number=factors_max_number) # , data_nn=data_nn
@@ -211,13 +211,12 @@ def ODE_simple_discovery(foldername, noise_level):
 
 if __name__ == "__main__":
     import torch
-    from epde.operators.utils.default_parameter_loader import EvolutionaryParams
+    from epde.interface.search_config import active_config
     print(torch.cuda.is_available())
     # Operator = fitness.SolverBasedFitness # Replace by the developed PIC-based operator.
     # Operator = fitness.PIC
     # Operator = fitness.L2LRFitness
-    params = EvolutionaryParams()
-    operator_params = params.get_default_params_for_operator('DiscrepancyBasedFitnessWithCV') #{"penalty_coeff": 0.2, "pinn_loss_mult": 1e4}
+    operator_params = active_config().evolution.operators['DiscrepancyBasedFitnessWithCV'].copy() #{"penalty_coeff": 0.2, "pinn_loss_mult": 1e4}
     print('operator_params ', operator_params)
     # fit_operator = prepare_suboperators(Operator(list(operator_params.keys())), operator_params)
 

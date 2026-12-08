@@ -21,7 +21,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .library import _interior
-from .metrics import _parse_factor, _split_sum, _strip_system_prefix
+from .metrics import _parse_factor, _split_sum, _strip_system_prefix, result_factor
 from .preprocessing import derivative_orders, prepare_data
 from .truthcheck import _factor_arrays, _term_array
 
@@ -32,6 +32,11 @@ def parse_equation(eq_text):
     """``'c1 * f{..} * g{..} + ... + c0 = target{..}'`` ->
     ``(terms, constant, target, target_coef)``; every term is
     ``(coef, [factor, ...])`` with factors as parsed by the structural metrics."""
+    if isinstance(eq_text, dict):
+        if eq_text['target'] is None:
+            raise ValueError('Reconstruction requires a fitted equation')
+        return ([(t['coefficient'], list(map(result_factor, t['factors']))) for t in eq_text['terms']],
+                eq_text['intercept'], list(map(result_factor, eq_text['target'])), 1.0)
     # systems are printed with a brace drawn by '/', '|' and '\\' before each equation
     lhs_text, rhs_text = _strip_system_prefix(eq_text).split('=', 1)
 
@@ -57,32 +62,6 @@ def parse_equation(eq_text):
     return terms, constant, target, target_coef
 
 
-def _elementary_factor(problem, data, factor, arrays):
-    """A factor outside the search's evaluated pool, when it is elementary: a
-    coordinate, 1/x, sine or cosine of a coordinate, a given field, or a power
-    of a variable or of a derivative the pool holds. ``None`` otherwise.
-
-    Equations from other methods (another library, another protocol) may use
-    such factors although the record's EPDE pool does not list them."""
-    name, pairs = factor
-    params = dict(pairs)
-    power = float(params.get('power', 1.0))
-    grids = [np.asarray(g, dtype=float) for g in problem.grids]
-    dim = int(params.get('dim', 1 if problem.dim else 0))
-    if name == '1/x' and problem.dim:
-        return (1.0 / grids[min(max(dim, 1), problem.dim)]) ** power
-    if name == 'x' or re.match(r'^x_\d+$', name):
-        return grids[dim] ** power if dim < len(grids) else None
-    if name in ('sin', 'cos') and dim < len(grids):
-        return getattr(np, name)(float(params.get('freq', 1.0)) * grids[dim]) ** power
-    if name in (problem.extra_arrays or {}):
-        return np.asarray(problem.extra_arrays[name][0], dtype=float) ** power
-    if name in data:
-        return np.asarray(data[name], dtype=float) ** power
-    base = arrays.get((name, frozenset({('power', 1.0)})))
-    return None if base is None else base ** power
-
-
 def equation_fields(problem, eq_text, search, data=None):
     """Observed left-hand side and the value the equation predicts for it,
     both on the interior used by the search. Returns ``(observed, predicted)``
@@ -97,11 +76,6 @@ def equation_fields(problem, eq_text, search, data=None):
         arrays = {_parse_factor(name): array for name, array, *_ in blocks}
     inner = _interior(problem, search)
     terms, constant, target, target_coef = parse_equation(eq_text)
-    for factor in {f for _, factors in terms for f in factors} | set(target):
-        if factor not in arrays:
-            value = _elementary_factor(problem, data, factor, arrays)
-            if value is not None:
-                arrays[factor] = value
     observed = target_coef * _term_array(target, arrays)
     predicted = np.full(problem.shape, constant, dtype=float)
     for coef, factors in terms:
@@ -263,7 +237,7 @@ def simulate_ode(problem, system, search, data=None, horizon=None, start_fractio
 def simulate_pde(problem, system, search, data=None):
     """Method-of-lines reconstruction for explicit first-time-order 1-D PDEs.
 
-    Spatial derivatives up to order four use the supplied spatial grid. End
+    Spatial derivatives up to order two use the supplied spatial grid. End
     values stay at the initial condition (Dirichlet); future observed fields
     never enter the solver. Unsupported forms return None. This checks a
     fitted equation, and does not claim a held-out training protocol.
@@ -296,9 +270,6 @@ def simulate_pde(problem, system, search, data=None):
         raise ValueError('PDE coordinates must be strictly increasing')
     variables = problem.variables
     initial = {v: np.asarray(data[v])[0].copy() for v in variables}
-    extras = {label: np.asarray(array, dtype=float)
-              for label, (array, _) in (problem.extra_arrays or {}).items()
-              if np.shape(array) == problem.shape}
     n = len(x) - 2
 
     def rhs(time, state):
@@ -313,13 +284,6 @@ def simulate_pde(problem, system, search, data=None):
                                - (field[1:-1] - field[:-2]) / left) / (left + right)
             second[0], second[-1] = second[1], second[-2]
             arrays[f'd^2{v}/dx1^2'] = second
-            # third and fourth orders: the same stencils applied to the second derivative
-            arrays[f'd^3{v}/dx1^3'] = np.gradient(second, x, edge_order=2)
-            fourth = np.empty_like(field, dtype=float)
-            fourth[1:-1] = 2 * ((second[2:] - second[1:-1]) / right
-                               - (second[1:-1] - second[:-2]) / left) / (left + right)
-            fourth[0], fourth[-1] = fourth[1], fourth[-2]
-            arrays[f'd^4{v}/dx1^4'] = fourth
         outputs = []
         for var in variables:
             terms, constant, coef_target = forms[var]
@@ -335,13 +299,6 @@ def simulate_pde(problem, system, search, data=None):
                     elif name in ('sin', 'cos'):
                         coordinate = time if params.get('dim', 1) == 0 else x
                         factor = getattr(np, name)(params.get('freq', 1) * coordinate)
-                    elif name == '1/x':
-                        factor = 1.0 / x
-                    elif name in extras:
-                        # a given field of (t, x): linear in time between stored rows
-                        k = int(np.clip(np.searchsorted(t, time) - 1, 0, len(t) - 2))
-                        w = (time - t[k]) / (t[k + 1] - t[k])
-                        factor = (1 - w) * extras[name][k] + w * extras[name][k + 1]
                     else:
                         raise KeyError(name)
                     product *= factor ** params.get('power', 1)
@@ -378,7 +335,8 @@ def plot_reconstruction(problem, system, search, data=None, title=None, horizon=
     Returns ``(figure, summary)`` where ``summary`` holds R^2 values."""
     import matplotlib.pyplot as plt
     summary = {}
-    fields = [(eq, *equation_fields(problem, eq, search, data)) for eq in system]
+    fields = [(eq['text'] if isinstance(eq, dict) else eq, *equation_fields(problem, eq, search, data))
+              for eq in system]
     for eq, obs, pred in fields:
         summary[eq.split('=', 1)[1].strip()] = r2_score(obs, pred)
     simulation = simulate_ode(problem, system, search, data, horizon) if problem.dim == 0 else None

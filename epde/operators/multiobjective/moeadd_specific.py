@@ -15,6 +15,8 @@ from typing import Union, Tuple
 from functools import reduce, partial
 
 from epde.optimizers.moeadd.moeadd import ParetoLevels, ObjFunNormalizer
+from epde.optimizers.moeadd.solution_template import get_domain_idx
+from epde.optimizers import candidate_history
 from epde.operators.utils.template import CompoundOperator, add_base_param_to_operator
 import epde.globals as global_var
 from epde.operators.multiobjective.mutations import get_basic_mutation
@@ -58,18 +60,18 @@ def penalty_based_intersection(sol_obj, weight, ideal_obj,
     return d_1 + penalty_factor * d_2
 
 
-def population_to_sectors(population, weights, obj_normalizer=None):
-    '''
-    The distribution of the solutions into the domains, defined by weights vectors.
-
-    ``obj_normalizer`` reaches MOEA/DD Eq. (6) through
-    ``MOEADDSolution.get_domain``, so a solution's subregion is decided on the
-    same scale ``penalty_based_intersection`` and ``marriageSolutionAssignment``
-    use. It only affects solutions whose association has not been derived yet.
-    '''
-    solution_selection = lambda weight_idx: [solution for solution in population
-                                             if solution.get_domain(weights, obj_normalizer) == weight_idx]
-    return list(map(solution_selection, np.arange(len(weights))))
+def population_to_sectors(population, weights, obj_normalizer=None, assignments=None):
+    """Group members in population order. A new association uses the supplied objective scale."""
+    groups = [[] for _ in weights]
+    for solution in population:
+        if assignments is not None:
+            sector = assignments.get_domain(solution, weights, obj_normalizer)
+        elif hasattr(solution, 'get_domain'):
+            sector = solution.get_domain(weights, obj_normalizer)
+        else:
+            sector = get_domain_idx(solution, weights, obj_normalizer)
+        groups[sector].append(solution)
+    return groups
 
 
 def _most_crowded_domain(domain_solutions: list, weights: np.ndarray, best_obj: np.ndarray,
@@ -141,7 +143,7 @@ def locate_pareto_worst(levels, weights: np.ndarray, best_obj: np.ndarray, penal
     '''
     Function dedicated to the selection of the worst solution on the Pareto levels.
     '''
-    domain_solutions = (population_to_sectors(levels.population, weights, levels.normalizer)
+    domain_solutions = (population_to_sectors(levels.population, weights, levels.normalizer, levels.sectors)
                         if sectors is None else sectors)
     most_crowded_domain = _most_crowded_domain(domain_solutions, weights, best_obj,
                                                penalty_factor, levels.normalizer)
@@ -167,8 +169,162 @@ def locate_pareto_worst(levels, weights: np.ndarray, best_obj: np.ndarray, penal
                          penalty_factor, levels.normalizer)
 
 
+# ---------------------------------------------------------------------------
+# evolution.niching='per_equation': every equation is ranked in its own
+# (discrepancy, instability) plane; nothing is summed across equations.
+# ---------------------------------------------------------------------------
+def niching_per_equation(population) -> bool:
+    """True when ``evolution.niching='per_equation'`` applies: the setting is on
+    and the systems hold more than one equation (a single-equation system keeps
+    the published MOEA/DD)."""
+    from epde.interface.search_config import active_config
+    return (active_config().evolution.niching == 'per_equation'
+            and len(population) > 0 and len(population[0].vals) > 1)
+
+
+def equation_planes(population):
+    """``(planes, labels)``. ``planes[e]`` is an array with one row per system:
+    that system's values of equation ``e``'s objectives only (``SoEq.obj_fun``
+    is grouped by objective type, then by equation). ``labels[e]`` holds each
+    system's structure of equation ``e`` -- ``check_dominance``'s own
+    (``supplementary._structure_label``): the terms, and in plain mode whether
+    the constant is in, so S and S+{1} are two structures there."""
+    from epde.optimizers.moeadd.supplementary import _structure_label
+    n_eq = len(population[0].vals)
+    keys = population[0].vals.equation_keys
+    objs = [np.asarray(system.obj_fun, dtype=float) for system in population]
+    n_types = objs[0].size // n_eq
+    planes = [np.array([obj[[t * n_eq + e for t in range(n_types)]] for obj in objs])
+              for e in range(n_eq)]
+    labels = [[_structure_label(system.vals[keys[e]]) for system in population]
+              for e in range(n_eq)]
+    return planes, labels
+
+
+def plane_levels(points, labels) -> np.ndarray:
+    """Non-domination level of every system in ONE equation's plane. Two
+    systems holding the same structure of that equation never dominate each
+    other: the same structure is the same equation (``check_dominance``)."""
+    points = np.asarray(points, dtype=float)
+    levels = np.full(len(points), -1, dtype=int)
+    remaining = list(range(len(points)))
+    level = 0
+    while remaining:
+        current = [i for i in remaining
+                   if not any(labels[j] != labels[i]
+                              and np.all(points[j] <= points[i])
+                              and np.any(points[j] < points[i])
+                              for j in remaining if j != i)]
+        for i in current:
+            levels[i] = level
+        current_set = set(current)
+        remaining = [i for i in remaining if i not in current_set]
+        level += 1
+    return levels
+
+
+def equation_front_holders(population, system_level=None) -> list:
+    """For each equation, the indices of the systems that HOLD a structure on
+    that equation's own front. One holder per structure -- the same structure
+    is the same equation -- the copy on the shallowest system level
+    (``system_level(i)``, when given), then the first in population order."""
+    planes, labels = equation_planes(population)
+    holders = []
+    for points, labs in zip(planes, labels):
+        levels = plane_levels(points, labs)
+        chosen = {}
+        for i, lab in enumerate(labs):
+            if levels[i] != 0:
+                continue
+            rank = (system_level(i) if system_level is not None else 0, i)
+            if lab not in chosen or rank < chosen[lab][0]:
+                chosen[lab] = (rank, i)
+        holders.append({i for _, i in chosen.values()})
+    return holders
+
+
+def _crowding_distances(points) -> np.ndarray:
+    """NSGA-II crowding distance of points on one front (larger = sparser)."""
+    points = np.asarray(points, dtype=float)
+    n = len(points)
+    distance = np.zeros(n)
+    if n <= 2:
+        return np.full(n, np.inf)
+    for col in range(points.shape[1]):
+        order = np.argsort(points[:, col], kind='stable')
+        span = points[order[-1], col] - points[order[0], col]
+        distance[order[0]] = distance[order[-1]] = np.inf
+        if span > 0:
+            gaps = (points[order[2:], col] - points[order[:-2], col]) / span
+            distance[order[1:-1]] += gaps
+    return distance
+
+
+def per_equation_worst(levels_obj):
+    """The system to delete under ``niching='per_equation'``.
+
+    Systems holding a structure on some equation's own front are protected.
+    Among the rest, the victim is the one whose BEST per-equation plane rank is
+    the worst (its sorted ranks compared lexicographically, then the deeper
+    system level, then the later position): a system good in one equation
+    outlives one that is mediocre everywhere, and no errors are added across
+    equations. When every system is protected, the victim holds the fewest
+    equation fronts and, among those, sits most crowded in its own plane
+    (smallest crowding distance; ties to the later position).
+    """
+    population = levels_obj.population
+    level_of = {id(system): idx for idx, level in enumerate(levels_obj.levels)
+                for system in level}
+    system_level = lambda i: level_of.get(id(population[i]), 0)          # noqa: E731
+    planes, labels = equation_planes(population)
+    ranks = np.array([plane_levels(points, labs)
+                      for points, labs in zip(planes, labels)]).T      # (systems, equations)
+    # The same structure is the same equation: in each plane only one copy of
+    # a structure -- the shallowest system, then the first -- keeps its rank.
+    # Every other copy brings nothing of its own there and ranks last, so a
+    # clone never outlives a system with an equation of its own.
+    for e, labs in enumerate(labels):
+        representative = {}
+        for i, lab in enumerate(labs):
+            key = (system_level(i), i)
+            if lab not in representative or key < representative[lab][0]:
+                representative[lab] = (key, i)
+        keep = {i for _, i in representative.values()}
+        for i in range(len(population)):
+            if i not in keep:
+                ranks[i, e] = len(population)
+    holders = equation_front_holders(population, system_level)
+    counts = [sum(i in held for held in holders) for i in range(len(population))]
+    unprotected = [i for i, count in enumerate(counts) if count == 0]
+    if unprotected:
+        _loop_stats.record('PerEqSurvival.unprotected_victim', 1, 1)
+        victim = max(unprotected,
+                     key=lambda i: (tuple(sorted(ranks[i])), system_level(i), i))
+        return population[victim]
+    _loop_stats.record('PerEqSurvival.all_protected', 1, 1)
+    fewest = min(counts)
+    tied = [i for i, count in enumerate(counts) if count == fewest]
+    crowding = {}
+    for e, held in enumerate(holders):
+        members = sorted(held)
+        distances = _crowding_distances(planes[e][members])
+        for i, dist in zip(members, distances):
+            if i in tied:
+                crowding[i] = min(crowding.get(i, np.inf), dist)
+    victim = min(tied, key=lambda i: (crowding.get(i, np.inf), -i))
+    return population[victim]
+
+
 class PopulationUpdater(CompoundOperator):
     key = 'PopulationUpdater'
+
+    @staticmethod
+    def _record_replacement(offspring, discarded, source):
+        if offspring is discarded:
+            candidate_history.outcome(offspring, 'rejected', source)
+        else:
+            candidate_history.outcome(discarded, 'removed', source)
+            candidate_history.outcome(offspring, 'admitted', source)
 
     def apply(self, objective: Tuple, arguments: dict):
         '''
@@ -183,13 +339,20 @@ class PopulationUpdater(CompoundOperator):
 
         # Add offspring to population and update non-dominated levels
         levels_obj.update(objective[0])
+        candidate_history.outcome(objective[0], 'handover', 'moeadd_insertion')
+
+        if niching_per_equation(levels_obj.population):
+            worst_solution = per_equation_worst(levels_obj)
+            levels_obj.delete_point(worst_solution)
+            self._record_replacement(objective[0], worst_solution, 'moeadd_equation_niching')
+            return
 
         # Sector association is computed once per update and passed into
         # the worst-finders (previously recomputed up to 3x per insertion).
         # The normalizer goes with it so Eq. (6) is evaluated on the scale PBI
         # selects on -- the same scale the initial marriage assignment used.
         population_sectors = population_to_sectors(levels_obj.population, weights,
-                                                   levels_obj.normalizer)
+                                                   levels_obj.normalizer, levels_obj.sectors)
 
         if len(levels_obj.levels) == 1:
             # Algorithm 4, Case 1: single front — decomposition on entire population
@@ -242,6 +405,7 @@ class PopulationUpdater(CompoundOperator):
                                                          sectors=population_sectors)
 
         levels_obj.delete_point(worst_solution)
+        self._record_replacement(objective[0], worst_solution, 'moeadd_decomposition')
         
     @property
     def arguments(self):
@@ -281,7 +445,8 @@ class PopulationUpdaterConstrained(object):
                                                      self.params['PBI_penalty'])
             else:
                 if objective[1].levels[len(objective[1].levels) - 1] == 1:
-                    domain_solutions = population_to_sectors(objective[1].population, self_args['weights'])
+                    domain_solutions = population_to_sectors(objective[1].population, self_args['weights'],
+                                                             assignments=objective[1].sectors)
                     reference_solution = objective[1].levels[len(objective[1].levels) - 1][0]
                     reference_solution_domain = [idx for idx in np.arange(domain_solutions) if reference_solution in domain_solutions[idx]]
                     if len(domain_solutions[reference_solution_domain] == 1):
@@ -290,8 +455,8 @@ class PopulationUpdaterConstrained(object):
                     else:
                         worst_solution = reference_solution
                 else:
-                    last_level_by_domains = population_to_sectors(objective[1].levels[len(objective[1].levels)-1], 
-                                                                  self_args['weights'])
+                    last_level_by_domains = population_to_sectors(objective[1].levels[len(objective[1].levels)-1],
+                                                                  self_args['weights'], assignments=objective[1].sectors)
                     most_crowded_count = np.max([len(domain) for domain in last_level_by_domains]); 
                     crowded_domains = [domain_idx for domain_idx in np.arange(len(self_args['weights'])) 
                                        if len(last_level_by_domains[domain_idx]) == most_crowded_count]
@@ -320,7 +485,8 @@ class PopulationUpdaterConstrained(object):
             infeasible.reverse()
             infeasible = infeasible[:np.nonzero(cv_values)[0].size]
             deleted = False
-            domain_solutions = population_to_sectors(objective[1].population, self_args['weights'])
+            domain_solutions = population_to_sectors(objective[1].population, self_args['weights'],
+                                                     assignments=objective[1].sectors)
             
             for infeasable_element in infeasible:
                 domain_idx = [domain_idx for domain_idx, domain in enumerate(domain_solutions) if infeasable_element in domain][0]
@@ -347,8 +513,9 @@ def use_item_if_no_default(key, arg : dict, replacement_arg : dict):
     return arg
 
 
-def get_basic_populator_updater(params : dict = {}):
-    add_kwarg_to_operator = partial(add_base_param_to_operator, target_dict = params)    
+def get_basic_populator_updater(params : dict = {}, *, operator_defaults=None):
+    add_kwarg_to_operator = partial(
+        add_base_param_to_operator, target_dict=params, operator_defaults=operator_defaults)
     
     pop_updater = PopulationUpdater()
     add_kwarg_to_operator(operator = pop_updater)    
@@ -356,8 +523,9 @@ def get_basic_populator_updater(params : dict = {}):
     return pop_updater
 
 
-def get_constrained_populator_updater(params : dict = {}, constraints : list = []):
-    add_kwarg_to_operator = partial(add_base_param_to_operator, target_dict = params)
+def get_constrained_populator_updater(params : dict = {}, constraints : list = [], *, operator_defaults=None):
+    add_kwarg_to_operator = partial(
+        add_base_param_to_operator, target_dict=params, operator_defaults=operator_defaults)
     
     pop_updater = PopulationUpdaterConstrained(constraints = constraints)
     add_kwarg_to_operator(operator = pop_updater)        
@@ -418,33 +586,150 @@ def has_degenerate_equation(offspring) -> bool:
     return any(_equation_is_degenerate(eq) for eq in offspring.vals)
 
 
-def regenerate_degenerate_equations(offspring, right_part_selector, chromosome_fitness,
-                                    rps_args, fitness_args, max_passes: int = 3):
-    """Re-roll ONLY the fit-degenerate equations of ``offspring`` in place.
+class _FirstLevelCount(object):
+    """The first Pareto level of the systems placed so far, kept as each
+    system's count of placed systems dominating it (``check_dominance``):
+    level 0 is the systems with a count of 0, as in Deb's sort."""
 
-    The in-place fitness host marks an equation whose discrepancy is degenerate
-    (e.g. sparsity collapsed it to a single uncancellable term) with
-    ``LOSS_NAN_VAL`` on every objective. Rather than discard the whole system --
-    wasting its non-degenerate equations -- randomize ONLY the flagged genes,
-    re-run RPS + fitness, and repeat up to ``max_passes``. Equations still
-    degenerate after the passes keep their penalty, and the caller is expected
-    to DROP the offspring (rather than place a ``LOSS_NAN_VAL`` form). A
-    single-equation system degrades to a plain re-roll of that equation.
+    def __init__(self):
+        self.members, self.dominators = [], []
+
+    def place(self, system) -> None:
+        from epde.optimizers.moeadd.supplementary import check_dominance
+        count = 0
+        for k, other in enumerate(self.members):
+            if check_dominance(other, system):
+                count += 1
+            elif check_dominance(system, other):
+                self.dominators[k] += 1
+        self.members.append(system)
+        self.dominators.append(count)
+
+    @property
+    def size(self) -> int:
+        return sum(1 for count in self.dominators if count == 0)
+
+    def holds(self) -> bool:
+        """At most half the placed systems on the first level."""
+        return 2 * self.size <= len(self.members)
+
+
+#: Redraws :func:`regenerate_degenerate_equations` gives one equation that
+#: right-part selection DECLINED (``EqRightPartSelector._decline``) before its
+#: system is given up.
+#:
+#: The selector used to redraw such an equation itself, in place
+#: (``objective.randomize()``), up to its outer cap of 50 passes per call. It
+#: now declines, so its output is a function of its input, and this budget
+#: moves that redraw to the caller at the same size. Measured on Lorenz under
+#: the chi2 keep rule (seed 0, 5 epochs, the selector that still redrew): 12422
+#: in-place redraws over 2629 selector calls, about 4.7 per call. That puts
+#: the acceptance of one redraw at 0.18 at most. The declined equations that
+#: three plain redraw passes left unplaced (4279 of 6296) put it near 0.12. At those
+#: rates all 50 redraws of one equation fail with probability 1e-4 to 2e-3,
+#: and the mean cost is 6 to 8 redraws. Three passes, the budget before, lost
+#: 68% of the declined equations. Two of three seeds lost their initial
+#: population, and the third placed 171 offspring where the selector that
+#: redrew placed 480.
+RESAMPLE_BUDGET = 50
+
+
+def _declined_by_selection(eq) -> bool:
+    """A fit-degenerate equation that right-part selection DECLINED, as opposed
+    to a fitted one the fitness host stamped (a discrepancy over the
+    degeneracy threshold, an amplified fit, a failed solve). The decline
+    zeroes every weight (``fit_rules._mark_unassignable``); a fit
+    the sweep accepted keeps a non-zero term weight, since the sweep declines
+    an all-zero support."""
+    weights = getattr(eq, 'weights_internal', None)
+    return (_equation_is_degenerate(eq) and weights is not None
+            and not np.any(np.asarray(weights)))
+
+
+def regenerate_degenerate_equations(offspring, right_part_selector, chromosome_fitness,
+                                    rps_args, fitness_args, max_passes: int = 3,
+                                    budget: int = None) -> bool:
+    """Redraw ONLY the fit-degenerate equations of ``offspring`` in place;
+    True when none is left.
+
+    A degenerate equation carries ``LOSS_NAN_VAL`` on every objective. Rather
+    than discard the whole system -- wasting its healthy equations -- each one
+    is redrawn (``randomize``), the system is selected and scored again, and
+    this repeats until no equation is degenerate or a budget runs out:
+
+    * an equation right-part selection DECLINED (:func:`_declined_by_selection`;
+      in ``'repair'`` mode, where the selector used to redraw it in place) gets
+      up to ``budget`` redraws, :data:`RESAMPLE_BUDGET` by default;
+    * any other degenerate equation -- a fit the fitness host stamped, or in
+      ``'assignment'`` / ``'plain'`` mode an equation the system-level choice
+      left unassigned -- shares ``max_passes`` redraw passes, as before.
+
+    Either budget running out loses the system, whatever the other equations
+    do, and nothing more is redrawn. With ``max_passes=0`` (the
+    single-objective search) a stamped fit therefore gives the system up
+    before any redraw, a declined equation beside it included: the fit is
+    kept, so its stamp stands whatever the redraws give.
+
+    The redraw passes ``resample=True`` to the selector: the equations still
+    fitted keep their fits, so a pass fits only the redrawn equations. The
+    chromosome fitness then scores the system as it always does. With every
+    other equation scored, a redraw declined again is not scored at all. A
+    solver host does not solve a system that holds a declined equation.
+
+    Equations still degenerate when a budget runs out keep their stamp, and
+    the caller is expected to DROP the offspring (rather than place a
+    ``LOSS_NAN_VAL`` form) or, in the initial population, draw a new system. A
+    system with no degenerate equation is returned untouched -- no draw, no
+    selection, no scoring. A single-equation system degrades to a plain
+    redraw of that equation.
 
     Shared by ``OffspringUpdater`` and ``InitialParetoLevelSorting`` so the
     initial population is held to the same no-degenerate-forms contract as the
-    per-epoch offspring.
+    per-epoch offspring, and by the single-objective search
+    (``so_specific.ResamplingRightPartSelector``).
     """
-    for _ in range(max_passes):
-        degenerate = [eq for eq in offspring.vals if _equation_is_degenerate(eq)]
+    from epde.interface.search_config import active_config
+    if budget is None:
+        budget = RESAMPLE_BUDGET
+    repair = active_config().search_space.system_rps_mode == 'repair'
+    redraws = {}        # equation position -> redraws its declines used
+    passes = 0          # passes spent on the other degenerate equations
+    while True:
+        equations = list(offspring.vals)
+        degenerate = [i for i, eq in enumerate(equations) if _equation_is_degenerate(eq)]
         if not degenerate:
-            return
-        for eq in degenerate:
+            break
+        declined = {i for i in degenerate if repair and _declined_by_selection(equations[i])}
+        # One equation out of redraws loses the system, whatever the others do.
+        if any(redraws.get(i, 0) >= budget for i in declined):
+            break
+        if len(declined) < len(degenerate):
+            if passes >= max_passes:
+                break
+            passes += 1
+        candidate_history.outcome(offspring, 'rejected', 'regenerate_degenerate_equations')
+        for i in degenerate:
             # ``randomize`` rebuilds through ``__init__``, which resets.
-            eq.randomize()
-        offspring.reset_moeadd_state()
-        right_part_selector.apply(objective=offspring, arguments=rps_args)
+            equations[i].randomize()
+            if i in declined:
+                redraws[i] = redraws.get(i, 0) + 1
+        candidate_history.offer(offspring, 'degenerate_equation_redraw')
+        right_part_selector.apply(objective=offspring, arguments={**rps_args, 'resample': True})
         chromosome_fitness.apply(objective=offspring, arguments=fitness_args)
+        candidate_history.fitted(offspring, 'degenerate_equation_redraw')
+
+    left = {i for i, eq in enumerate(offspring.vals) if _equation_is_degenerate(eq)}
+    for i, used in redraws.items():
+        _loop_stats.record('regenerate_degenerate_equations.redraws', used, budget)
+    if passes:
+        _loop_stats.record('regenerate_degenerate_equations.passes', passes, max_passes)
+    # Every system that came in degenerate records its outcome, one given up
+    # before any redraw too: with nothing spent, ``left`` is empty unless the
+    # system came in degenerate.
+    if redraws or passes or left:
+        _loop_stats.record('regenerate_degenerate_equations.'
+                           + ('exhausted' if left else 'resampled'), 1, 1)
+    return not left
 
 
 def _rps_fitness_regenerate(candidate, right_part_selector, chromosome_fitness,
@@ -467,9 +752,11 @@ def _rps_fitness_regenerate(candidate, right_part_selector, chromosome_fitness,
     duplicate verdict read here cannot be overturned by the fit.
     """
     right_part_selector.apply(objective=candidate, arguments=rps_args)
+    candidate_history.fitted(candidate, 'initial_right_part_selection')
     if skip_fitness_if is not None and skip_fitness_if(candidate):
         return False
     chromosome_fitness.apply(objective=candidate, arguments=fitness_args)
+    candidate_history.fitted(candidate, 'initial_chromosome_fitness')
     regenerate_degenerate_equations(candidate, right_part_selector,
                                     chromosome_fitness, rps_args, fitness_args)
     return True
@@ -478,11 +765,31 @@ def _rps_fitness_regenerate(candidate, right_part_selector, chromosome_fitness,
 class OffspringUpdater(CompoundOperator):
     key = 'ParetoLevelUpdater'
 
+    def __init__(self, param_keys=(), *, sector_mating=False):
+        super().__init__(param_keys)
+        self._sector_mating = sector_mating
+
+    @property
+    def arguments(self):
+        return {'weight_idx', 'weights'} if self._sector_mating else set()
+
     def apply(self, objective: ParetoLevels, arguments: dict):
+        return self._update(objective, arguments)
+
+    def _update(self, objective: ParetoLevels, arguments: dict):
+        from epde.optimizers.nsga.per_variable import reorientation_origin, take_plan_status
         self_args, subop_args = self.parse_suboperator_args(arguments=arguments)
 
+        rps_args = {**subop_args['right_part_selector'], 'system_history': objective.history}
+        if self._sector_mating:
+            index = self_args['weight_idx']
+            focus = index % len(objective.population[0].vals) if niching_per_equation(objective.population) else None
+            rps_args['mating_sector'] = (self_args['weights'][index], objective.normalizer, focus)
         while objective.unplaced_candidates:
             offspring = objective.unplaced_candidates.pop()
+            # An assembled child (evolution.niching='per_variable') carries its plan status;
+            # the first pass of its loop is counted by it.
+            plan_status = take_plan_status(offspring)
             attempt = 0
             replaced = 0
             mutation_attempt_limit = self.params['mutation_attempt_limit']
@@ -492,13 +799,6 @@ class OffspringUpdater(CompoundOperator):
             # RPS-state reset is no longer done here in bulk; it is coupled to
             # the structure-changing operators (EquationCrossover / Equation
             # Mutation), so only changed equations are re-selected.
-            # Crossover offspring are deepcopies of their parents and so
-            # inherit the parent's cached sector domain / objective vector
-            # (precomputed_domain / precomputed_value). Reset, so niching
-            # operates on the offspring's OWN objective-space position --
-            # consistent with create()-rebuilt solutions, whose caches are
-            # reset by MOEADDSolution.__init__.
-            offspring.reset_moeadd_state()
             # ``chromosome_mutation`` (SystemMutation) mutates its input
             # IN PLACE and returns the same object -- the pop() above is
             # the only live reference, so no defensive deepcopy is needed.
@@ -508,39 +808,52 @@ class OffspringUpdater(CompoundOperator):
             temp_offspring = offspring
             total_attempts = 0
             hit_offspring_cap = False
+            source = 'assembled_offspring' if plan_status is not None else 'mutated_offspring'
             while True:
                 total_attempts += 1
                 temp_offspring = self.suboperators['chromosome_mutation'].apply(objective=temp_offspring,
                                                                                 arguments=subop_args['chromosome_mutation'])
-                # EquationMutation already reset the RPS state of the changed
-                # equations; only the moeadd niching cache must be re-derived
-                # from the post-mutation objectives.
-                temp_offspring.reset_moeadd_state()
+                candidate_history.offer(temp_offspring, source)
                 # SoEqRightPartSelector resolves system degeneracy inline
-                # (no two equations may share an identical active
-                # structure), so no post-hoc ``enforce_rps_uniqueness``
-                # retry loop is needed here.
-                self.suboperators['right_part_selector'].apply(objective=temp_offspring,
-                                                               arguments=subop_args['right_part_selector'])
+                # (no equation carries another's target as a standalone term,
+                # and no two equations share an identical active structure),
+                # so no post-hoc ``enforce_rps_uniqueness`` retry loop is
+                # needed here.
+                origin = temp_offspring.__dict__.pop('_cross_slot_reorientation', None)
+                token = reorientation_origin.set(origin) if origin is not None else None
+                try:
+                    self.suboperators['right_part_selector'].apply(objective=temp_offspring,
+                                                                   arguments=rps_args)
+                finally:
+                    if token is not None:
+                        reorientation_origin.reset(token)
+                candidate_history.fitted(temp_offspring, 'offspring_right_part_selection')
 
                 system = temp_offspring.equations_labels
+                if system in objective.history and self._swap_arrangement(temp_offspring, objective,
+                                                                          subop_args):
+                    if plan_status is not None and total_attempts == 1:
+                        _loop_stats.record('PerVariable.first_fit.' + plan_status + '.swapped', 1, 1)
+                    break
                 if system not in objective.history:
                     self.suboperators['chromosome_fitness'].apply(objective=temp_offspring,
                                                                   arguments=subop_args['chromosome_fitness'])
-                    # Re-roll ONLY the equations the fitness host flagged
-                    # fit-degenerate (sparsity collapsed them to LOSS_NAN_VAL),
-                    # leaving the system's good equations intact -- a single bad
-                    # gene no longer dominates the whole offspring out.
+                    candidate_history.fitted(temp_offspring, 'offspring_chromosome_fitness')
+                    # Redraw ONLY the fit-degenerate equations (declined by
+                    # right-part selection or stamped by the fitness host),
+                    # each within its budget, leaving the system's good
+                    # equations and their fits intact -- a single bad gene no
+                    # longer dominates the whole offspring out.
                     regenerate_degenerate_equations(
                         temp_offspring,
                         self.suboperators['right_part_selector'],
                         self.suboperators['chromosome_fitness'],
-                        subop_args['right_part_selector'],
+                        rps_args,
                         subop_args['chromosome_fitness'])
                     # The pre-fit check above already keyed the PRUNED active
                     # structure -- ``right_part_selector`` fits and prunes, and
                     # the fitness host changes neither. What can still move the
-                    # label is ``regenerate_degenerate_equations``: it rerolls
+                    # label is ``regenerate_degenerate_equations``: it redraws
                     # the degenerate genes and re-runs RPS on them. Re-check, so
                     # a duplicate active form is never placed twice (the
                     # repeated-objective leak). An offspring still degenerate
@@ -554,18 +867,32 @@ class OffspringUpdater(CompoundOperator):
                         objective.history.add(final_label)
                         if global_var.verbose.candidate_objectives:
                             print(temp_offspring.obj_fun)
+                        self._place_siblings(temp_offspring, objective, subop_args)
+                        if plan_status is not None and total_attempts == 1:
+                            _loop_stats.record('PerVariable.first_fit.' + plan_status + '.placed', 1, 1)
                         break
                     # Duplicate active form or unrecoverable degenerate: record
                     # the active label so an identical pruned candidate
                     # short-circuits, then keep searching for a novel one.
                     objective.history.add(final_label)
+                if candidate_history.active_history() is not None:
+                    candidate_history.outcome(
+                        temp_offspring, 'rejected',
+                        'offspring_degenerate' if has_degenerate_equation(temp_offspring)
+                        else 'offspring_duplicate')
+                siblings_placed = self._place_siblings(temp_offspring, objective, subop_args)
+                if plan_status is not None and total_attempts == 1:
+                    _loop_stats.record('PerVariable.first_fit.' + plan_status
+                                       + ('.sibling' if siblings_placed else '.nothing'), 1, 1)
                 if replaced == offspring_attempt_limit:
                     hit_offspring_cap = True
                     if global_var.verbose.candidate_objectives:
                         print("Could not generate unique offspring")
                     break
+                source = 'offspring_mutation_retry'
                 if attempt == mutation_attempt_limit:
                     temp_offspring.create()
+                    source = 'offspring_system_redraw'
                     replaced += 1
                     attempt = 0
                     # print("Could not generate unique offspring")
@@ -579,18 +906,91 @@ class OffspringUpdater(CompoundOperator):
             )
         return objective
 
+    def _place_siblings(self, offspring, objective, subop_args) -> int:
+        """system_rps_mode='plain': the S+{1} versions of ``offspring`` that its
+        fit could not rank against S enter the population too -- each one not
+        yet in the history and not degenerate, through the same level updater.
+        Nothing is handed over in any other mode. Returns how many were placed."""
+        from epde.operators.common.plain_fit import take_siblings
+        placed = 0
+        for sibling in take_siblings(offspring):
+            label = sibling.equations_labels
+            if label in objective.history or has_degenerate_equation(sibling):
+                candidate_history.outcome(sibling, 'rejected', 'offspring_sibling_gate')
+                continue
+            self.suboperators['pareto_level_updater'].apply(objective=(sibling, objective),
+                                                            arguments=subop_args['pareto_level_updater'])
+            objective.history.add(label)
+            placed += 1
+        return placed
+
+    def _swap_arrangement(self, offspring, objective, subop_args) -> bool:
+        """system_rps_mode='plain': one arrangement per structure (USER, Oct 23
+        2026). An offspring whose structures a population member already holds,
+        solved for other targets, replaces that member when its own objectives
+        dominate the member's -- compared value by value, since
+        ``check_dominance`` never compares the same structure. True when it did;
+        otherwise the offspring is a duplicate, as any candidate in the history.
+
+        MOEA/DD re-derives the levels (``delete_point``, ``update``); NSGA-II
+        swaps the member in its population, which it sorts once per generation."""
+        from epde.interface.search_config import active_config
+        config = active_config()
+        if config.search_space.system_rps_mode != 'plain':
+            return False
+        label = offspring.equations_labels
+        incumbent = next((member for member in objective.population
+                          if member.equations_labels == label), None)
+        if incumbent is None or incumbent.targets_labels == offspring.targets_labels:
+            return False
+        self.suboperators['chromosome_fitness'].apply(objective=offspring,
+                                                      arguments=subop_args['chromosome_fitness'])
+        candidate_history.fitted(offspring, 'offspring_arrangement_fitness')
+        if has_degenerate_equation(offspring) or offspring.equations_labels != label:
+            return False
+        new, old = np.asarray(offspring.obj_fun, dtype=float), np.asarray(incumbent.obj_fun, dtype=float)
+        if not (new.shape == old.shape and np.all(new <= old) and np.any(new < old)):
+            _loop_stats.record('OffspringUpdater.arrangement_kept', 1, 1)
+            return False
+        _loop_stats.record('OffspringUpdater.arrangement_swapped', 1, 1)
+        if config.evolution.engine == 'nsga2':
+            if candidate_history.active_history() is not None:
+                # Appended children have not been ranked yet. They can be
+                # replaced here before reaching the generation's truncation.
+                incumbent_ranked = any(member is incumbent for level in objective.levels
+                                       for member in level)
+                candidate_history.outcome(incumbent, 'removed' if incumbent_ranked else 'rejected',
+                                          'nsga_arrangement_swap')
+                candidate_history.outcome(offspring, 'handover', 'nsga_arrangement_swap')
+            objective.population = [offspring if member is incumbent else member
+                                    for member in objective.population]
+            objective.levels = [[offspring if member is incumbent else member for member in level]
+                                for level in objective.levels]
+        else:
+            objective.delete_point(incumbent)
+            objective.update(offspring)
+            candidate_history.outcome(incumbent, 'removed', 'moeadd_arrangement_swap')
+            candidate_history.outcome(offspring, 'admitted', 'moeadd_arrangement_swap')
+        return True
+
 def get_pareto_levels_updater(right_part_selector : CompoundOperator, chromosome_fitness : CompoundOperator,
                               sparsity : CompoundOperator,
-                              mutation : CompoundOperator = None, constrained : bool = False, 
-                              mutation_params : dict = {}, pl_updater_params : dict = {}, 
-                              combiner_params : dict = {}):
-    add_kwarg_to_updater = partial(add_base_param_to_operator, target_dict = combiner_params)
-    updater = OffspringUpdater()
+                              mutation : CompoundOperator = None, constrained : bool = False,
+                              mutation_params : dict = {}, pl_updater_params : dict = {},
+                              combiner_params : dict = {}, pl_updater : CompoundOperator = None,
+                              *, sector_mating: bool = False, operator_defaults=None):
+    """``pl_updater`` replaces the level updater MOEA/DD's survival uses
+    (``PopulationUpdater``), e.g. with ``evolution.engine='nsga2'``'s
+    ``AppendUpdater``; None builds the default."""
+    add_kwarg_to_updater = partial(
+        add_base_param_to_operator, target_dict=combiner_params, operator_defaults=operator_defaults)
+    updater = OffspringUpdater(sector_mating=sector_mating)
     add_kwarg_to_updater(operator = updater)
-    
+
     if mutation is None:
-        mutation = get_basic_mutation(mutation_params)
-    pl_updater = get_basic_populator_updater(pl_updater_params)
+        mutation = get_basic_mutation(mutation_params, operator_defaults=operator_defaults)
+    if pl_updater is None:
+        pl_updater = get_basic_populator_updater(pl_updater_params, operator_defaults=operator_defaults)
     updater.set_suboperators(operators = {'chromosome_mutation' : mutation,
                                           'pareto_level_updater' : pl_updater,
                                           # Dormant hook retained for the legacy
@@ -603,9 +1003,29 @@ def get_pareto_levels_updater(right_part_selector : CompoundOperator, chromosome
     return updater
 
 class InitialParetoLevelSorting(CompoundOperator):
-    key = 'InitialParetoLevelSorting'  
-    
+    key = 'InitialParetoLevelSorting'
+
     def apply(self, objective : ParetoLevels, arguments : dict):
+        return self._sort(objective, arguments)
+
+    @staticmethod
+    def _grow_if_crowded(objective, idx, candidate, first_level, extension, pool_exhausted) -> None:
+        """Past the last slot, while more than half the placed systems are on
+        the first Pareto level and new systems can still be drawn, one more
+        slot: a fresh random system (``SoEq.create``), drawn like any other."""
+        if idx != len(objective.unplaced_candidates) - 1 or pool_exhausted or first_level.holds():
+            return
+        from epde.interface.search_config import active_config
+        config = active_config()
+        if (config.objectives.multisample_discrepancy == 'per_record'
+                and isinstance(config.evolution.population_size, int)):
+            return  # An explicit working-population budget is independent of the number of Pareto axes.
+        extra = copy.deepcopy(candidate)
+        extra.create()
+        objective.unplaced_candidates.append(extra)
+        extension.add(id(extra))
+
+    def _sort(self, objective : ParetoLevels, arguments : dict):
         '''
         Initial sorting of the candidates in pareto levels. 
 
@@ -639,16 +1059,54 @@ class InitialParetoLevelSorting(CompoundOperator):
             # slot) still stops the search.
             pool_exhausted = False
             init_collapsed = False
+            # population_size='auto' (``ParetoLevels.population_floor`` set): once
+            # at least that many systems are placed, the first slot that finds no
+            # new one within the attempt limit ends the population instead -- it is
+            # as large as the pool's distinct systems allow, up to the ceiling.
+            floor = getattr(objective, 'population_floor', None)
+            cut_at = None
             rps_op = self.suboperators['right_part_selector']
             fitness_op = self.suboperators['chromosome_fitness']
-            rps_args = subop_args['right_part_selector']
+            rps_args = {**subop_args['right_part_selector'], 'system_history': objective.history}
             fitness_args = subop_args['chromosome_fitness']
+            # At most half the initial population on the first Pareto level,
+            # whatever the size asked for: past the last slot, fresh systems are
+            # drawn while more than half are non-dominated (``extension``), and
+            # an extension slot that finds no new system is dropped.
+            requested = len(objective.unplaced_candidates)
+            # evolution.niching='per_variable': at most half on level 0 of
+            # every equation's own plane.
+            from epde.optimizers.nsga.per_variable import PerPlaneFirstLevelCount, niching_per_variable
+            first_level = (PerPlaneFirstLevelCount() if niching_per_variable(objective.unplaced_candidates)
+                           else _FirstLevelCount())
+            extension = set()
+            # system_rps_mode='plain': a placed system's S+{1} versions that its
+            # fit could not rank against S (``plain_fit.take_siblings``) take the
+            # next slots, already fitted.
+            from epde.operators.common.plain_fit import reject_pending_siblings, take_siblings
+            fitted_siblings = set()
 
             for idx, candidate in enumerate(objective.unplaced_candidates):
+                if pool_exhausted and floor is not None and idx >= floor:
+                    # population_size='auto' whose pool ran dry below the floor:
+                    # duplicates fill the slots up to the floor, not to the ceiling.
+                    cut_at = idx
+                    break
+                if id(candidate) in fitted_siblings:
+                    objective.history.add(candidate.equations_labels)
+                    first_level.place(candidate)
+                    candidate_history.outcome(candidate, 'admitted', 'initial_sibling')
+                    self._grow_if_crowded(objective, idx, candidate, first_level, extension,
+                                          pool_exhausted)
+                    continue
                 attempts = 0
                 hit_cap = False
                 while True:
                     candidate.reset_state(True)
+                    source = ('initial_retry' if attempts else
+                              'initial_extension' if id(candidate) in extension else
+                              'initial_pool')
+                    candidate_history.offer(candidate, source)
                     # SoEqRightPartSelector resolves system degeneracy inline
                     # and leaves the pruned ACTIVE structure behind; the retry
                     # below additionally rejects fit-degenerate candidates and
@@ -674,6 +1132,13 @@ class InitialParetoLevelSorting(CompoundOperator):
                     degenerate = scored and has_degenerate_equation(candidate)
                     if not (degenerate or (duplicate and not pool_exhausted)):
                         break
+                    if attempts >= uniqueness_attempt_limit and (
+                            id(candidate) in extension or (floor is not None and idx >= floor)):
+                        candidate_history.outcome(candidate, 'rejected', 'initial_population_cut')
+                        if candidate_history.active_history() is not None:
+                            reject_pending_siblings(candidate, 'initial_population_cut')
+                        cut_at = idx
+                        break
                     if attempts >= uniqueness_attempt_limit:
                         if not scored:
                             # This slot is about to be FILLED with the
@@ -687,14 +1152,23 @@ class InitialParetoLevelSorting(CompoundOperator):
                             # No non-degenerate form found for this slot at all
                             # -> genuine search-space collapse.
                             hit_cap = True
+                            candidate_history.outcome(candidate, 'rejected', 'initial_search_space_collapse')
+                            if candidate_history.active_history() is not None:
+                                reject_pending_siblings(candidate, 'initial_search_space_collapse')
                         else:
                             # Non-degenerate but only duplicates remain: the
                             # unique pool is exhausted. Accept this duplicate as
                             # a fill, and stop retrying uniqueness on later slots.
                             pool_exhausted = True
                         break
+                    candidate_history.outcome(candidate, 'rejected',
+                                              'initial_degenerate' if degenerate else 'initial_duplicate')
                     attempts += 1
                     candidate.create()
+                if cut_at is not None:
+                    _loop_stats.record('InitialParetoLevelSorting.unique_candidate.CUT',
+                                       attempts, uniqueness_attempt_limit)
+                    break
                 system = candidate.equations_labels
                 _loop_stats.record(
                     'InitialParetoLevelSorting.unique_candidate' + ('.FAIL' if hit_cap else ''),
@@ -703,8 +1177,9 @@ class InitialParetoLevelSorting(CompoundOperator):
                 if hit_cap:
                     # Search-space collapse: every one of
                     # ``uniqueness_attempt_limit`` consecutive create() outputs
-                    # stayed fit-degenerate even after regeneration, so this slot
-                    # has no valid (non-LOSS_NAN_VAL) form to seed. (Duplicates
+                    # stayed fit-degenerate even after regeneration (each
+                    # declined equation redrawn up to RESAMPLE_BUDGET times),
+                    # so this slot has no valid (non-LOSS_NAN_VAL) form to seed. (Duplicates
                     # do NOT trigger this -- they are filled, see pool_exhausted.)
                     # Diagnostic builds want to observe the partial population's
                     # objective values rather than abort. Policy:
@@ -720,7 +1195,8 @@ class InitialParetoLevelSorting(CompoundOperator):
                         f"({len(objective.history)} unique systems placed of "
                         f"{len(objective.unplaced_candidates)} requested). Stopping "
                         f"the search; placed candidates are accessible via "
-                        f"pareto_levels.levels[0]."
+                        f"pareto_levels.levels[0].",
+                        global_var.EPDEUsageWarning
                     )
                     placed = list(objective.unplaced_candidates[:idx])
                     objective.population = placed
@@ -735,16 +1211,74 @@ class InitialParetoLevelSorting(CompoundOperator):
                 # Fitness already computed inside the uniqueness/degeneracy loop;
                 # ``system`` is the placed candidate's active structure.
                 objective.history.add(system)
+                first_level.place(candidate)
+                candidate_history.outcome(candidate, 'admitted', 'initial_population')
                 if global_var.verbose.candidate_objectives:
                     print(candidate.obj_fun)
+                inserted = 0
+                for sibling in take_siblings(candidate):
+                    if (sibling.equations_labels in objective.history
+                            or has_degenerate_equation(sibling)):
+                        candidate_history.outcome(sibling, 'rejected', 'initial_sibling_gate')
+                        continue
+                    inserted += 1
+                    objective.unplaced_candidates.insert(idx + inserted, sibling)
+                    fitted_siblings.add(id(sibling))
+                    # The sibling takes a slot a fresh draw would have had: the
+                    # last one still waiting, if there is one.
+                    waiting = [j for j in range(idx + inserted + 1, len(objective.unplaced_candidates))
+                               if id(objective.unplaced_candidates[j]) not in fitted_siblings]
+                    if waiting:
+                        del objective.unplaced_candidates[waiting[-1]]
+                self._grow_if_crowded(objective, idx, candidate, first_level, extension,
+                                      pool_exhausted)
             if init_collapsed:
                 if global_var.verbose.show_iter_idx:
                     print(f'\n*** Search-space collapse: stopping early with '
                           f'{len(objective.levels[0])} placed candidates. ***')
                 return
-            if global_var.verbose.show_iter_idx:
-                print('\n========== Marriage (weight assignment) ==========')
-            objective.associate_weights()
+            if cut_at is not None:
+                allowed = len(objective.unplaced_candidates)
+                if candidate_history.active_history() is not None:
+                    for discarded in objective.unplaced_candidates[cut_at:]:
+                        if id(discarded) in fitted_siblings:
+                            candidate_history.outcome(discarded, 'rejected', 'initial_population_cut')
+                objective.unplaced_candidates = list(objective.unplaced_candidates[:cut_at])
+                # Below the floor a dry pool fills slots with duplicates, so the
+                # slots are not all distinct systems: say how many are.
+                distinct = len({c.equations_labels for c in objective.unplaced_candidates})
+                print(f'Population size: {cut_at} systems, {distinct} distinct (the pool yields no '
+                      f'further one in {uniqueness_attempt_limit} attempts; up to {allowed} allowed).')
+            final = len(objective.unplaced_candidates)
+            # Slots filled with copies of a system (a dry pool, below the floor or not) hold no new system.
+            distinct = len({c.equations_labels for c in objective.unplaced_candidates})
+            if distinct < final:
+                warnings.warn(
+                    f'Initial population: {final} systems, {distinct} distinct. The pool yielded no further '
+                    f'system in {uniqueness_attempt_limit} attempts, so {final - distinct} slots hold copies.',
+                    global_var.EPDEUsageWarning)
+            if final != requested:
+                # One weight vector per member: the optimizer adopts the resized
+                # weights after this call (MOEADDOptimizer._sync_weights).
+                objective.resize_weights(final)
+            from epde.interface.search_config import active_config
+            per_record = active_config().objectives.multisample_discrepancy == 'per_record'
+            if extension and first_level.holds():
+                warnings.warn(
+                    f'Initial population extended from {requested} to {final} systems so that at '
+                    f'most half are on the first Pareto level ({first_level.size} of {final}).',
+                    global_var.EPDEUsageWarning)
+            elif not first_level.holds() and not per_record:
+                warnings.warn(
+                    f'Initial population: {first_level.size} of {final} systems are on the first '
+                    'Pareto level, more than half, and the pool yields no further system.',
+                    global_var.EPDEUsageWarning)
+            # Per-record NSGA-II uses full-vector levels and crowding; MOEA/D sector
+            # weights have no role in either selection or placement for this mode.
+            if not per_record:
+                if global_var.verbose.show_iter_idx:
+                    print('\n========== Marriage (weight assignment) ==========')
+                objective.associate_weights()
             objective.initial_placing()
             # Initialize the PBI objective normalizer from the placed
             # population; MOEADDOptimizer.optimize refreshes it per epoch.
@@ -756,8 +1290,9 @@ class InitialParetoLevelSorting(CompoundOperator):
     
 def get_initial_sorter(right_part_selector : CompoundOperator, 
                        chromosome_fitness : CompoundOperator, 
-                       sorter_params : dict = {}):
-    add_kwarg_to_updater = partial(add_base_param_to_operator, target_dict = sorter_params)
+                       sorter_params : dict = {}, *, operator_defaults=None):
+    add_kwarg_to_updater = partial(
+        add_base_param_to_operator, target_dict=sorter_params, operator_defaults=operator_defaults)
     sorter = InitialParetoLevelSorting()
     add_kwarg_to_updater(operator = sorter)
     sorter.set_suboperators(operators = {'right_part_selector' : right_part_selector,
@@ -781,21 +1316,26 @@ def has_subset_pair(collection_of_sets):
 
 def _debug_assert_rps_unique(objective) -> list:
     """Debug helper: scan an SoEq's equations pairwise and return a
-    per-equation list of bools flagging equations whose ACTIVE structure
+    per-equation list of bools flagging the two states that
+    ``SoEqRightPartSelector`` resolves during RPS dispatch: an equation
+    carrying another equation's target as a whole, standalone term
+    (``_carries_target_of``), and an equation whose ACTIVE structure
     (target + nonzero-weight terms, ``Equation.active_terms_labels``)
-    coincides with an EARLIER equation's -- i.e. the system carries the
-    same law twice (rearranged), the degenerate state that
-    ``SoEqRightPartSelector`` resolves during RPS dispatch.
+    coincides with an EARLIER equation's -- the same law twice, rearranged.
 
-    Cross-equation term sharing is NOT flagged: an equation for ``v``
-    keeping ``du/dx0`` as a coupling term is legitimate. A correctly-
-    implemented pipeline must produce an all-False result here. Use this
-    in tests or temporary asserts to catch regressions; do NOT wire it
-    back into the operator graph as a repair step.
+    Other cross-equation sharing is NOT flagged: a common coupling term, or
+    another equation's target as a FACTOR of a product (``v*dv/dx0`` in the
+    u-equation), is legitimate. A correctly-implemented pipeline must produce
+    an all-False result here. Use this in tests or temporary asserts to catch
+    regressions; do NOT wire it back into the operator graph as a repair step.
     """
+    # Local import: system_target_selection sits above this module's imports.
+    from epde.operators.common.system_target_selection import _carries_target_of
     equations = list(objective.vals)
     sigs = [eq.active_terms_labels for eq in equations]
-    flagged = [False] * len(equations)
+    flagged = [any(_carries_target_of(owner, carrier)
+                   for owner in equations if owner is not carrier)
+               for carrier in equations]
 
     for eq_idx in range(1, len(equations)):
         for other_idx in range(eq_idx):
@@ -807,8 +1347,9 @@ def _debug_assert_rps_unique(objective) -> list:
 
 def is_rps_in_other_equation(objective):
     """Deprecated alias. The post-hoc uniqueness repair has been replaced
-    by ``SoEqRightPartSelector`` (system-degeneracy resolution: no two
-    equations may share an identical active structure), so this is now a
+    by ``SoEqRightPartSelector`` (system-degeneracy resolution: no equation
+    carries another's target as a standalone term, and no two equations share
+    an identical active structure), so this is now a
     pure assertion helper that returns a per-equation flag list without
     mutating anything. External callers should migrate to using the new
     operator and remove their ``while any(is_rps_in_other_equation(...))``

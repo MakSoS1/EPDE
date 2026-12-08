@@ -12,6 +12,7 @@ import warnings
 import numpy as np
 
 import epde.globals as global_var
+from epde.optimizers.candidate_history import active_history, set_epoch
 from epde.optimizers.strategy import Strategy
 from epde.optimizers.single_criterion.ea_stop_conds import IterationLimit
 from epde.optimizers.single_criterion.supplementary import simple_sorting
@@ -33,7 +34,7 @@ class EvolutionaryStrategy(Strategy):
         self._stop_criterion = stop_criterion(**sc_init_kwargs)
         self.run_performed = False
     
-    def run(self, initial_population: Iterable, EA_kwargs: dict, stop_criterion_params: dict = {}):
+    def run(self, initial_population: Iterable, EA_kwargs: dict, stop_criterion_params: dict = {}, *, start_epoch=0, epoch_observer=None):
         """
         Running evolutionary strategy for input population
 
@@ -45,11 +46,30 @@ class EvolutionaryStrategy(Strategy):
         Returns:
             None
         """
-        self._stop_criterion.reset(**stop_criterion_params)
+        if start_epoch:
+            self._stop_criterion.limit = stop_criterion_params['limit']
+        else:
+            self._stop_criterion.reset(**stop_criterion_params)
         population = initial_population
+        observe = getattr(self._stop_criterion, 'observe', None)
+        history = active_history()
+        epoch = start_epoch
+        if history is not None and not start_epoch:
+            set_epoch(0)
         while not self._stop_criterion.check():
+            # A fresh run scores its initial pool before the first selection.
+            # The selection operator then switches the first traversal to epoch 1.
+            if history is not None and epoch:
+                set_epoch(epoch + 1)
+            epoch += 1
             self.linked_blocks.traversal(population, EA_kwargs)
             population = self.linked_blocks.output
+            if observe is not None:
+                observe(population)
+            if epoch_observer:
+                criterion = self._stop_criterion
+                stopped = criterion.patience is not None and criterion._still >= criterion.patience
+                epoch_observer(criterion.checks, stopped)
         self.run_performed = True
 
 class Population(object):
@@ -132,17 +152,21 @@ class SimpleOptimizer(object):
     """
     
     """
-    def __init__(self, population_instruct, pop_size, solution_params, sorting_method = simple_sorting, 
-                 passed_population: Union[Population, List] = None): 
+    def __init__(self, population_instruct, pop_size, solution_params, sorting_method = simple_sorting,
+                 passed_population: Union[Population, List] = None, population_floor: int = None):
+        """``population_floor`` (``population_size='auto'``): ``pop_size`` is the ceiling, and once
+        that many individuals exist, a slot that finds no new one in the hard attempt limit ends the
+        population instead of raising."""
         soluton_creation_attempts_softmax = 10
         soluton_creation_attempts_hardmax = 100
 
         pop_constructor = SystemsPopulationConstructor(**population_instruct)
-        
+
         assert type(solution_params) == type(None) or type(solution_params) == dict, 'The solution parameters, passed into population constructor must be in dictionary'
         if (passed_population is None) or isinstance(passed_population, list):
             initial_population = [] if passed_population is None else passed_population
 
+            exhausted = False
             for _ in range(pop_size):
                 solution_gen_idx = 0
                 while True:
@@ -156,9 +180,16 @@ class SimpleOptimizer(object):
                         print('solutions tried:', solution_gen_idx)
                         warnings.warn('Too many failed attempts to create unique solutions for multiobjective optimization. Change solution parameters to allow more diversity.')
                     if solution_gen_idx == soluton_creation_attempts_hardmax:
+                        if population_floor is not None and len(initial_population) >= population_floor:
+                            exhausted = True
+                            break
                         raise RuntimeError('Can not place an individual into the population even with many attempts.')
                     solution_gen_idx += 1
-                    
+                if exhausted:
+                    print(f'Population size: {len(initial_population)} distinct individuals (no further '
+                          f'one in {soluton_creation_attempts_hardmax} attempts).')
+                    break
+
             self.population = Population(elements = initial_population, sorting_method = sorting_method)
 
         else:
@@ -172,9 +203,14 @@ class SimpleOptimizer(object):
         builder.assemble(True)
         self.strategy = builder.processer
         
-    def optimize(self, EA_kwargs: dict = {},  epochs: int = None):
+    def optimize(self, EA_kwargs: dict = {},  epochs: int = None, patience: int = None, *, start_epoch=0, epoch_observer=None):
+        """``patience`` (``early_stopping_patience``): also stop once the best individual's
+        structure is unchanged for that many iterations."""
         scp = {'limit' : epochs} if epochs is not None else {'limit' : 50}
-        global_var.reset_hist()
+        scp['patience'] = patience
+        if not start_epoch:
+            global_var.reset_hist()
         
-        self.strategy.run(initial_population = self.population, EA_kwargs = EA_kwargs, 
-                          stop_criterion_params = scp)
+        continuation = dict(start_epoch=start_epoch, epoch_observer=epoch_observer) if epoch_observer else {}
+        self.strategy.run(initial_population=self.population, EA_kwargs=EA_kwargs,
+                          stop_criterion_params=scp, **continuation)

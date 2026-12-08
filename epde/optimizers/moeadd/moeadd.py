@@ -9,7 +9,7 @@ import warnings
 from itertools import chain
 
 from typing import Union, List, Callable
-from functools import reduce
+from functools import cached_property, reduce
 
 def flatten_chain(matrix):
     return list(chain.from_iterable(matrix))
@@ -18,11 +18,13 @@ def flatten_chain(matrix):
 # from functools import reduce
 
 import epde.globals as global_var
+from epde.optimizers.candidate_history import set_epoch
 from epde.structure.main_structures import SoEq
 from epde.optimizers.moeadd.population_constr import SystemsPopulationConstructor
 from epde.optimizers.moeadd.vis import ParetoVisualizer
 
 from epde.optimizers.moeadd.solution_template import MOEADDSolution
+from epde.optimizers.moeadd.sectors import SectorAssignments
 from epde.optimizers.moeadd.strategy_elems import MOEADDSectorProcesser
 from epde.optimizers.moeadd.supplementary import fast_non_dominated_sorting, ndl_update, Equality, Inequality, acute_angle
 from scipy.spatial import ConvexHull
@@ -53,18 +55,24 @@ def checkWeightAssignmentUniqueness(arg: np.ndarray):
         assert np.sum(arg[:, sidx]) == 1, f'Columns of solution assignment in weight matrixes have to contain a single "1", instead got {arg[:, sidx]}.'
 
 
-def randomSolutionAssignment(weights: np.ndarray, solutions: List[MOEADDSolution],
+def _assign_indices(solutions, indices):
+    for solution, index in zip(solutions, indices):
+        # Optimizer membership views and standalone MOEA/D solutions accept writes.
+        if hasattr(solution, 'set_domain'):
+            solution.set_domain(index)
+    return indices
+
+
+def randomSolutionAssignment(weights: np.ndarray, solutions: list,
                              obj_normalizer=None):
+    """Return one random sector per solution. Membership views receive the assignment."""
     assert len(solutions) == weights.shape[0], 'Solutions do not match weights in length.'
-    indexes = np.random.permutation(len(solutions))
-
-    for idx, solution in enumerate(solutions):
-        solution.set_domain(indexes[idx])
+    return _assign_indices(solutions, np.random.permutation(len(solutions)))
 
 
-def marriageSolutionAssignment(weights: np.ndarray, solutions: List[MOEADDSolution],
+def marriageSolutionAssignment(weights: np.ndarray, solutions: list,
                                obj_normalizer=None):
-    """Assign each solution to a weight vector by the acute angle between them.
+    """Return each solution's matched sector and apply it to supplied membership views.
 
     The angle is taken on the NORMALIZED objective vector, the same scaling
     ``penalty_based_intersection`` applies before it selects within a sector.
@@ -130,11 +138,11 @@ def marriageSolutionAssignment(weights: np.ndarray, solutions: List[MOEADDSoluti
         print('matches\n', matches)
 
     checkWeightAssignmentUniqueness(matches)
-    for sol_idx, solution in enumerate(solutions):
-        weight_idx = np.where(matches[:, sol_idx] == 1)[0][0]
-        if global_var.verbose.show_iter_idx:
+    indices = matches.argmax(axis=0)
+    if global_var.verbose.show_iter_idx:
+        for sol_idx, weight_idx in enumerate(indices):
             print(f'Assigned weight {weight_idx} for {sol_idx}')
-        solution.set_domain(weight_idx)
+    return _assign_indices(solutions, indices)
 
 
 class ParetoLevels(object):
@@ -158,6 +166,11 @@ class ParetoLevels(object):
     
     '''
     _weights_assigned = False
+    uses_sectors = True
+
+    @cached_property
+    def sectors(self):
+        return SectorAssignments()
 
     def __init__(self,
                  population, weights: np.ndarray = None, 
@@ -324,6 +337,8 @@ class ParetoLevels(object):
             print(point.vals)
             raise Exception('Deleted something extra')
         self.population = population_cleared
+        if 'sectors' in vars(self):
+            self.sectors.discard(point)
         # Algorithm 4 line 26. ``new_levels`` above is only used to police the
         # population/levels consistency invariant; the structure itself is
         # re-derived from the surviving population.
@@ -367,6 +382,17 @@ class ParetoLevels(object):
         #if neccessary, implement additional logic into setter
         self._weights = weights
 
+    #: ``population_size='auto'``: the size the initial population may be cut to when the pool
+    #: yields no further distinct system (``InitialParetoLevelSorting``); None keeps every slot.
+    population_floor = None
+
+    def resize_weights(self, size: int) -> None:
+        """One Das-Dennis weight vector per member of a population cut to ``size`` (``H = size - 1``,
+        as ``EpdeSearch`` sets it for a fixed size), before the weights are assigned."""
+        axes = self._weights.shape[1]
+        self.set_weights(np.array(MOEADDOptimizer.weights_generation(axes, size - 1)))
+        self._resized = True
+
     def associate_weights(self):
         if not self._weights_assigned:
             if self._weights is None:
@@ -376,8 +402,14 @@ class ParetoLevels(object):
                         else self.population)
             # The assigner compares directions, so it needs the same scaling
             # PBI uses; build it over exactly the solutions being assigned.
-            self.set_normalizer(over=assigned)
-            self._weights_assigner(self._weights, assigned, self.normalizer)
+            if self.uses_sectors or self._weights_assigner is not marriageSolutionAssignment:
+                # NSGA-II does not consume the matching. Preserve RNG draws for an
+                # explicitly stochastic assigner without retaining its associations.
+                sectors = SectorAssignments()
+                self.set_normalizer(over=assigned)
+                self._weights_assigner(self._weights, [sectors.member(s) for s in assigned], self.normalizer)
+                if self.uses_sectors:
+                    self.sectors = sectors
 
             self._weights_assigned = True
 
@@ -435,9 +467,10 @@ class MOEADDOptimizer(object):
     
     """
     def __init__(self, population_instruct, pop_size, solution_params,
-                 H: int, neighbors_number: int, nds_method = fast_non_dominated_sorting, 
+                 H: int, neighbors_number: int, nds_method = fast_non_dominated_sorting,
                  ndl_update = ndl_update, passed_population: Union[List, ParetoLevels] = None,
-                 best_sol_vals = None, weights_assigner: str = 'marriage'):
+                 best_sol_vals = None, weights_assigner: str = 'marriage',
+                 population_floor: int = None):
         """
         Initialization of the evolutionary optimizer is done with the introduction of 
         initial population of candidate solutions, divided into Pareto non-dominated 
@@ -474,8 +507,13 @@ class MOEADDOptimizer(object):
             Pre-generated initial guess of the population. Can be passed as a ``list`` of candidate solutions or as a ``ParetoLevels`` object.
             If the number of passed candidates is lower, than the required size of the population, additional solutions will be created.
         solution_assignment : str, optional
-            Method of initial weight allocation to candidate solutions. Existing options are 'random' for legacy random allocation and 
+            Method of initial weight allocation to candidate solutions. Existing options are 'random' for legacy random allocation and
             'marriage' for Gale-Shapley algorithm. The default - 'marriage'
+        population_floor : int, optional
+            ``population_size='auto'``: ``pop_size`` is then the ceiling, and the initial sorting
+            cuts the population to the systems placed so far once the pool yields no new one,
+            provided at least ``population_floor`` are placed (``ParetoLevels.population_floor``).
+            The weights and neighbourhoods follow the cut. None keeps every slot.
         """
         self.abbreviated_search_executed = False
 
@@ -512,21 +550,19 @@ class MOEADDOptimizer(object):
             else:
                 warnings.warn(f'Get unimplemented method of weights assignment {weights_assigner_method}')
             self.pareto_levels = ParetoLevels(population, weights=self.weights,
-                                              sorting_method = nds_method, 
+                                              sorting_method = nds_method,
                                               update_method = ndl_update,
                                               weights_assigner=weights_assigner_method)
+            if population_floor is not None:
+                self.pareto_levels.population_floor = int(population_floor)
         else:
             if not isinstance(passed_population, ParetoLevels):
                 raise TypeError(f'Incorrect type of the population passed. Expected ParetoLevels object, instead got \
                                  {type(passed_population)}')
             self.pareto_levels = passed_population
 
-        self.neighborhood_lists = []
-        weights_num = self.weights.shape[0]
-        for weights_idx in range(weights_num):
-            self.neighborhood_lists.append([elem_idx for elem_idx, _ in sorted(
-                    list(zip(np.arange(weights_num), [np.linalg.norm(self.weights[weights_idx, :] - self.weights[weights_idx_inner, :]) for weights_idx_inner in np.arange(weights_num)])), 
-                    key = lambda pair: pair[1])][:neighbors_number+1]) # срез листа - задаёт регион "близости"
+        self._neighbors_number = neighbors_number
+        self.neighborhood_lists = self._neighborhoods(self.weights, neighbors_number)
 
         self.best_obj = best_sol_vals
         self._check_ideal_point_matches_objectives()
@@ -535,6 +571,26 @@ class MOEADDOptimizer(object):
         # Each entry is a list of ``{'text_form', 'obj_fun'}`` dicts -- one
         # per solution on the non-dominated front at the end of that epoch.
         self._pareto_history = []
+
+    @staticmethod
+    def _neighborhoods(weights: np.ndarray, neighbors_number: int) -> list:
+        """For every weight vector, the indices of the ``neighbors_number`` + 1 closest ones (itself
+        first)."""
+        neighborhood_lists = []
+        weights_num = weights.shape[0]
+        for weights_idx in range(weights_num):
+            neighborhood_lists.append([elem_idx for elem_idx, _ in sorted(
+                    list(zip(np.arange(weights_num), [np.linalg.norm(weights[weights_idx, :] - weights[weights_idx_inner, :]) for weights_idx_inner in np.arange(weights_num)])),
+                    key = lambda pair: pair[1])][:neighbors_number+1]) # срез листа - задаёт регион "близости"
+        return neighborhood_lists
+
+    def _sync_weights(self) -> None:
+        """Adopt the weights of the Pareto levels when the initial sorting cut the population
+        (``population_size='auto'``): one weight vector per member, neighbourhoods rebuilt."""
+        if getattr(self.pareto_levels, '_resized', False):
+            self.weights = self.pareto_levels._weights
+            self.neighborhood_lists = self._neighborhoods(self.weights, self._neighbors_number)
+            self.pareto_levels._resized = False
 
     def abbreviated_search(self, population, sorting_method, update_method):
         """
@@ -677,15 +733,13 @@ class MOEADDOptimizer(object):
         Returns:
             None
         """
-        if len(self.pareto_levels.population) != 0:
-            if global_var.verbose.show_iter_idx:
-                print('comparing lengths', len(args), len(self.pareto_levels.population[0].obj_funs))
-            assert len(args) == len(self.pareto_levels.population[0].obj_funs)
-            self.best_obj = np.empty(len(self.pareto_levels.population[0].obj_funs))
-        elif len(self.pareto_levels.unplaced_candidates) != 0:
-            self.best_obj = np.empty(len(self.pareto_levels.unplaced_candidates[0].obj_funs))
-        else:
+        solutions = self.pareto_levels.population or self.pareto_levels.unplaced_candidates
+        if not solutions:
             raise IndexError('No candidates added into the Pareto levels while they must not be empty.')
+        readers = solutions[0].obj_funs
+        family_count = sum(len(getattr(reader, 'ideal_values', (None,))) for reader in readers)
+        assert len(args) == family_count
+        self.best_obj = np.empty(family_count)
         for arg_idx, arg in enumerate(args):
             self.best_obj[arg_idx] = arg if isinstance(arg, int) or isinstance(arg, float) else arg() # Переделать под больше elif'ов
     
@@ -705,7 +759,7 @@ class MOEADDOptimizer(object):
         builder.assemble(True)
         self.set_sector_processer(builder.processer)
     
-    def optimize(self, epochs, early_stopping_callback=None):
+    def optimize(self, epochs, early_stopping_callback=None, *, start_epoch=0, epoch_observer=None):
         """
         Method for the main unconstrained evolutionary optimization. Can be applied repeatedly to
         the population, if the previous results are insufficient. The output of the
@@ -722,10 +776,17 @@ class MOEADDOptimizer(object):
                 ground-truth structure). Default ``None`` runs the full ``epochs`` budget.
 
         Note:
-            that if the algorithm converges to a single Pareto frontier, the optimization is stopped.
+            ``EpdeSearch`` with ``early_stopping_patience`` set passes a callback that stops once
+            the structures on Pareto level 0 are unchanged for that many epochs.
 
         """
         if not self.abbreviated_search_executed:
+            # A stopped initialization checkpoint already contains its final
+            # snapshot, even when no initial candidate could be placed.
+            if getattr(self.pareto_levels, '_init_collapsed', False) and self._pareto_history:
+                return
+            if not start_epoch:
+                set_epoch(0)
             self.hist = []
             assert not type(self.best_obj) == type(None)
             # Hoist InitialParetoLevelSorting out of the per-sector
@@ -748,6 +809,7 @@ class MOEADDOptimizer(object):
                 linked.reset_traversal_cond()
                 linked.initial[0][1].set_output(self.pareto_levels)
                 init_block.apply(self.form_processer_args(0))
+                self._sync_weights()
             if getattr(self.pareto_levels, '_init_collapsed', False):
                 # Init flagged a search-space collapse (see
                 # ``InitialParetoLevelSorting.apply``). Skip the epoch loop --
@@ -764,11 +826,14 @@ class MOEADDOptimizer(object):
                         obj = None
                     snapshot.append({'text_form': sol.text_form, 'obj_fun': obj})
                 self._pareto_history.append(snapshot)
+                if epoch_observer:
+                    epoch_observer(0, True)
                 if global_var.verbose.show_iter_idx:
                     print(f'\n*** MOEADD.optimize: early stop after init collapse '
                           f'with {len(self.pareto_levels.levels[0])} candidates. ***')
                 return
-            for epoch_idx in np.arange(epochs):
+            for epoch_idx in range(start_epoch, epochs):
+                set_epoch(epoch_idx + 1)
                 # Refresh the PBI objective normalizer so its scale tracks
                 # the evolving population (set initially after placement in
                 # InitialParetoLevelSorting).
@@ -817,19 +882,24 @@ class MOEADDOptimizer(object):
                         print(f'       {solution.text_form}')
                     print('---')
 
+                should_stop = False
                 if early_stopping_callback is not None:
                     try:
                         should_stop = bool(early_stopping_callback(snapshot, int(epoch_idx)))
                     except Exception as exc:
-                        # A misbehaving callback must not abort the run; log
+                        # A misbehaving callback must not abort the run; warn
                         # and keep going so the user still gets a result.
-                        print(f'[early_stopping_callback] raised {exc!r}; ignoring.')
+                        warnings.warn(f'early_stopping_callback raised {exc!r}; the run goes on.',
+                                      global_var.EPDEUsageWarning)
                         should_stop = False
-                    if should_stop:
-                        if global_var.verbose.show_iter_idx:
-                            print(f'Early stopping at epoch {int(epoch_idx) + 1}/'
-                                  f'{int(epochs)} (callback returned True).')
-                        break
+
+                if epoch_observer is not None:
+                    epoch_observer(epoch_idx + 1, should_stop)
+                if should_stop:
+                    if global_var.verbose.show_iter_idx:
+                        print(f'Early stopping at epoch {int(epoch_idx) + 1}/'
+                              f'{int(epochs)} (callback returned True).')
+                    break
 
     def form_processer_args(self, cur_weight : int): # TODO: inspect the most convenient input format
         """

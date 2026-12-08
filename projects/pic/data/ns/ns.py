@@ -149,7 +149,10 @@ def ns_discovery(foldername, noise_level):
     # dimensionality = data.ndim - 1
 
     epde_search_obj = EpdeSearch(use_solver=False, multiobjective_mode=True, device='cuda')
-    _, domain = epde_search_obj.createDomain(grid, boundary_width=[20, 20, 45], ID=0)
+    # A 40 x 40 x 80 interior (t, y, x). The old [20, 20, 45] left 10 x 10 x 10, where a
+    # product pair (u*u_xx + v_yy*v_x) stood in for the small viscous terms and dominated
+    # the true x-momentum under every discrepancy; on this interior nothing dominates it.
+    _, domain = epde_search_obj.createDomain(grid, boundary_width=[5, 5, 10], ID=0)
 
     # epde_search_obj.set_preprocessor(default_preprocessor_type='ANN',
     #                                     preprocessor_kwargs={'epochs_max' : 1e3})
@@ -189,12 +192,11 @@ def ns_discovery(foldername, noise_level):
 
 if __name__ == "__main__":
     import torch
-    from epde.operators.utils.default_parameter_loader import EvolutionaryParams
+    from epde.interface.search_config import active_config
     print(torch.cuda.is_available())
     # Operator = fitness.SolverBasedFitness # Replace by the developed PIC-based operator.
     # Operator = fitness.PIC
-    params = EvolutionaryParams()
-    operator_params = params.get_default_params_for_operator('SolverFreeFitness') #{"penalty_coeff": 0.2, "pinn_loss_mult": 1e4}
+    operator_params = active_config().evolution.operators['SolverFreeFitness'].copy() #{"penalty_coeff": 0.2, "pinn_loss_mult": 1e4}
     print('operator_params ', operator_params)
     # L2LRFitness became a SolverFreeFitness host plus pluggable objective
     # fillers; its WAPE core is the Discrepancy filler's default option.
