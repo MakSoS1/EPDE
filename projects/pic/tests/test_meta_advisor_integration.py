@@ -96,43 +96,49 @@ def test_full_local_budget_is_not_ranked_by_a_short_budget_model():
     assert 'local' in result['learned']['reason'].lower()
 
 
-def test_packaged_model_requires_complete_real_campaign_and_auditable_folds():
-    import json
+def test_packaged_model_is_retired_and_campaign_provenance_remains_auditable():
+    import gzip, hashlib, io, json
     from support.discovery_lab.meta_advisor.inference import load_bundle
     from support.discovery_lab.meta_advisor.candidates import VECTOR_NAMES
-    bundle,digest=load_bundle()
+    root=Path(__file__).resolve().parents[1]
+    assets=root/'app/support/discovery_lab/meta_advisor/assets'
+    manifest=json.loads((assets/'manifest.json').read_text())
+    assert manifest['retired']['reason']
+    with pytest.raises(ValueError, match='retired'):
+        load_bundle()
+    raw=(assets/'model.json.gz').read_bytes()
+    assert hashlib.sha256(raw).hexdigest()==manifest['sha256']
+    with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+        bundle=json.loads(stream.read())
     assert bundle['provenance']['complete']
     assert bundle['provenance']['runs']==512
     assert set(bundle['methods'])=={'epde','pdecomp','deepmod','discover'}
     assert bundle['methods']['deepmod']['enabled']
-    assert len(digest)==64
     assert not any('truth' in name or 'dataset' in name for name in VECTOR_NAMES)
-    path=Path(__file__).resolve().parents[1]/'experiments/advisor_v1/family-heldout-choices.json'
+    path=root/'experiments/advisor_v1/family-heldout-choices.json'
     pairs=json.loads(path.read_text())
     assert len(pairs)==128
     for p in pairs:
         assert p['family'] not in p['train_families']
 
-def test_packaged_deepmod_model_changes_only_allowed_values_on_real_input():
+def test_packaged_deepmod_model_retired_falls_back_to_rule_on_real_input():
     import json
     from epde_bench.datasets import load
-    from support.discovery_lab.meta_advisor.candidates import changes_for, semantic_signature
     root=Path(__file__).resolve().parents[1]
     record=json.loads((root/'public_results/diffusion-deepmod.json').read_text())
     problem=load(record['dataset']);base=record['baseline']['settings'];before=deepcopy(base)
     context=features.enrich_context(starting_settings.summarize_input(
         record_name=record['dataset'],problem=problem,noise_percent=0),problem=problem)
     report=starting_settings.suggest_settings('deepmod',base,context)
-    assert report['learned']['applied']
-    assert report['learned']['selected_policy']=='sparse'
-    assert len(report['learned']['ranking'])==4
-    assert report['settings']['threshold']==.25
-    assert semantic_signature('deepmod',base)==semantic_signature('deepmod',report['settings'])
-    assert set(changes_for('deepmod',base,report['settings'])) <= {'learning_rate','threshold'}
+    assert not report['learned']['applied']
+    assert 'retired' in report['learned']['reason']
+    # The fallback is the rule-based profile under the hosted budget caps.
+    assert report['settings']['max_iterations']==250
+    assert report['settings']['max_samples']==1000
     assert base==before
 
 
-def test_all_packaged_methods_rank_by_default():
+def test_all_packaged_methods_fall_back_to_rule_by_default():
     import json
     from epde_bench.datasets import load
     root = Path(__file__).resolve().parents[1]
@@ -145,10 +151,6 @@ def test_all_packaged_methods_rank_by_default():
         base = (load_config(record['dataset'], 'default') if method == 'epde'
                 else record['baseline']['settings'])
         report = starting_settings.suggest_settings(method, base, context)
-        assert report['learned'].get('ranking'), (method, report['learned']['reason'])
-        if method == 'discover':
-            assert report['learned']['selected_policy'] == 'rule'
-            assert any('3/32 held-out pairs' in reason for reason in report['reasons'])
-        if method == 'epde':
-            assert report['learned']['selected_policy'] == 'rule'
-            assert any('minimum improvement threshold' in reason for reason in report['reasons'])
+        assert not report['learned']['applied'], (method, report['learned']['reason'])
+        assert 'retired' in report['learned']['reason']
+        assert not report['learned'].get('ranking')

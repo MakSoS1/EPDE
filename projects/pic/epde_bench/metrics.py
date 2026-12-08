@@ -127,6 +127,11 @@ def _result_coefficients(eq):
         if c is not None and abs(c) >= _ZERO_COEFFICIENT:
             key = _result_term(term['factors'])
             coefficients[key] = coefficients.get(key, 0.) + c
+    # A nonzero intercept is the constant term of the text form; counting it
+    # in both representations keeps structured and text scoring identical.
+    intercept = eq.get('intercept') or 0.0
+    if abs(intercept) >= _ZERO_COEFFICIENT:
+        coefficients[CONSTANT_TERM] = coefficients.get(CONSTANT_TERM, 0.) + intercept
     return coefficients, target
 
 
