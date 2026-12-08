@@ -50,7 +50,6 @@ VERDICT_LABELS = {
     'no_truth': 'No known law',
 }
 _METHOD_ORDER = ['epde', 'pdecomp', 'deepmod', 'discover', 'llm']
-_SET_OPTIONS = ['A · campaign', 'B · analytic', 'C · file-based']
 
 
 def _verdict_label(run):
@@ -182,24 +181,29 @@ def _show_record_detail(record, run):
         c.metric('library size', sum(library.values()) if isinstance(library, dict) else '—',
                  help=lab_ui.METRIC_HELP['library size'])
     st.caption(lab_ui.PROTOCOL_NOTES.get(record.get('method'), ''))
-    fit_tab, balance_tab, candidates_tab, settings_tab = st.tabs(
-        ['Solution fit', 'Equation balance', 'Equation candidates', 'Scientific settings'])
-    with fit_tab:
-        st.caption('In-sample reconstruction against the original data, not a forecast.')
-        lab_ui.solution_plots([(lab_ui.method_label(record), record)])
-    with balance_tab:
-        st.caption('The target computed from the data against the right-hand side of the '
-                   'equation, with the derivatives of the record\'s settings.')
-        lab_ui.balance_plots([(lab_ui.method_label(record), record)])
-    with candidates_tab:
-        st.caption('Original recovered candidates; selected terms are marked explicitly.')
-        lab_ui.pareto(record)
-        for i, candidate in enumerate(record.get('front') or []):
-            st.markdown(f"`[{i}]`" + (' — selected' if candidate == found else ''))
-            lab_ui.latex(candidate, axes, record=record)
-    with settings_tab:
-        st.caption('Complete recorded configuration of this scientific run.')
-        st.json(record.get('config') or record.get('search_config') or {})
+    if record.get('evaluation'):
+        fit_tab, balance_tab, candidates_tab, settings_tab = st.tabs(
+            ['Solution fit', 'Equation balance', 'Equation candidates', 'Scientific settings'])
+        with fit_tab:
+            st.caption('In-sample reconstruction against the original data, not a forecast.')
+            lab_ui.solution_plots([(lab_ui.method_label(record), record)])
+        with balance_tab:
+            st.caption('The target computed from the data against the right-hand side of the '
+                       'equation, with the derivatives of the record\'s settings.')
+            lab_ui.balance_plots([(lab_ui.method_label(record), record)])
+        with candidates_tab:
+            st.caption('Original recovered candidates; selected terms are marked explicitly.')
+            lab_ui.pareto(record)
+            for i, candidate in enumerate(record.get('front') or []):
+                st.markdown(f"`[{i}]`" + (' — selected' if candidate == found else ''))
+                lab_ui.latex(candidate, axes, record=record)
+        with settings_tab:
+            st.caption('Complete recorded configuration of this scientific run.')
+            st.json(record.get('config') or record.get('search_config') or {})
+    else:
+        with st.expander('Run settings and provenance'):
+            st.json(record.get('config') or {})
+            st.caption('Summary record: no stored solution reconstruction for this run.')
     export = {k: v for k, v in record.items() if k != 'data_file'}
     st.download_button('Download result (JSON)', json.dumps(export, indent=1, ensure_ascii=False),
                        f"discovery_{record.get('dataset', 'run')}_{record.get('method', 'run')}.json",
@@ -236,22 +240,17 @@ def show_unified_public_results():
                                   key='unified_verdict') or 'All'
     noise_choice = f3.pills('Noise', ['All', '0%', '2%'], selection_mode='single',
                             default='All', key='unified_noise') or 'All'
-    g1, g2 = st.columns([3, 2])
     method_labels = [lab_ui.METHOD_NAMES[m] for m in _METHOD_ORDER]
-    method_choices = g1.pills('Method', method_labels, selection_mode='multi',
+    method_choices = st.pills('Method', method_labels, selection_mode='multi',
                               default=method_labels, key='unified_methods')
-    set_choices = g2.pills('Dataset set', _SET_OPTIONS, selection_mode='multi',
-                           default=list(_SET_OPTIONS), key='unified_sets')
     methods = {m for m in _METHOD_ORDER
                if lab_ui.METHOD_NAMES[m] in (method_choices or [])}
-    sets = {s.split(' ')[0] for s in (set_choices or [])}
     verdicts = None if verdict_choice == 'All' else {
         k for k, v in VERDICT_LABELS.items() if v == verdict_choice}
     noises = None if noise_choice == 'All' else {(0.0 if noise_choice == '0%' else 2.0)}
-    filtered = public_examples.filter_unified_runs(runs, query, methods, sets, verdicts, noises)
-    st.caption(f"Showing {len(filtered)} of {len(runs)} runs · Set A = advisor-campaign "
-               "datasets with all native methods (Suggested v1) plus the LLM agent; "
-               "Sets B/C = LLM-agent runs on analytic / file-based datasets. "
+    filtered = public_examples.filter_unified_runs(runs, query, methods, None, verdicts, noises)
+    st.caption(f"Showing {len(filtered)} of {len(runs)} runs · Campaign datasets were run "
+               "by every method; the remaining datasets have LLM-agent runs. "
                "HD and coefficient error use the same demo scorer for every method.")
     if not filtered:
         st.info('No public runs match these filters.')
@@ -259,14 +258,13 @@ def show_unified_public_results():
     rows = [{
         'Dataset': r['dataset_title'], 'Noise %': float(r['noise']), 'Seed': r['seed'],
         'Method': r['method_label'], 'Found equation': r['equation_plain'],
-        'HD': r['hd'], 'Coeff. err': r['coef_error'], 'RE (sum)': r['re_sum'],
-        'Verdict': _verdict_label(r), 'Set': r['set'],
+        'HD': r['hd'], 'Coeff. err': r['coef_error'],
+        'Verdict': _verdict_label(r),
     } for r in filtered]
     st.dataframe(rows, hide_index=True, width='stretch', height=380, column_config={
         'Found equation': st.column_config.TextColumn(width='large'),
         'HD': st.column_config.NumberColumn(format='%d', help=lab_ui.METRIC_HELP['HD']),
         'Coeff. err': st.column_config.NumberColumn(format='percent'),
-        'RE (sum)': st.column_config.NumberColumn(format='%.4g', help=lab_ui.METRIC_HELP['RE (sum)']),
     })
     ids = [r['run_id'] for r in filtered]
     labels = {r['run_id']: f"{r['dataset_title']} · {r['method_label']} · "
