@@ -40,7 +40,7 @@ def test_unified_runs_library_has_all_methods_and_verdicts():
     module=importlib.import_module('support.discovery_lab.public_examples')
     payload=module.load_unified_runs()
     runs=payload['runs']
-    assert len(runs)==198
+    assert len(runs)==200
     assert len({r['dataset'] for r in runs})==48
     assert {r['method'] for r in runs}=={'epde','pdecomp','deepmod','discover','llm'}
     assert all(r['dataset_title'] and not r['dataset_title'].startswith('nir1') for r in runs)
@@ -48,7 +48,7 @@ def test_unified_runs_library_has_all_methods_and_verdicts():
     for r in runs:
         verdicts[r['verdict']]=verdicts.get(r['verdict'],0)+1
         assert r['equation_plain']
-    assert verdicts=={'exact':74,'not_exact':94,'unscored':29,'no_truth':1}
+    assert verdicts=={'exact':77,'not_exact':93,'unscored':29,'no_truth':1}
     assert sum(r['verdict']=='exact' for r in runs if r['method']=='llm')==63
     assert sum(bool(r['record_file']) for r in runs)==15
 
@@ -57,9 +57,9 @@ def test_unified_runs_filter_logic():
     module=importlib.import_module('support.discovery_lab.public_examples')
     runs=module.load_unified_runs()['runs']
     assert len(module.filter_unified_runs(runs,methods={'llm'}))==72
-    assert len(module.filter_unified_runs(runs,sets={'A'}))==158
-    assert len(module.filter_unified_runs(runs,verdicts={'exact'}))==74
-    assert len(module.filter_unified_runs(runs,noises={2.0}))==78
+    assert len(module.filter_unified_runs(runs,sets={'A'}))==160
+    assert len(module.filter_unified_runs(runs,verdicts={'exact'}))==77
+    assert len(module.filter_unified_runs(runs,noises={2.0}))==80
     assert len(module.filter_unified_runs(runs,query='burgers'))==23
     assert len(module.filter_unified_runs(runs,methods=set()))==0
 
