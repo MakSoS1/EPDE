@@ -17,6 +17,10 @@ ASSETS=Path(__file__).with_name('assets')
 def load_bundle(asset_dir=ASSETS):
     directory=Path(asset_dir)
     manifest=json.loads((directory/'manifest.json').read_text())
+    if manifest.get('retired'):
+        raise ValueError('Packaged CatBoost model retired on 2026-12-08: it was trained on '
+                         'the previous EPDE implementation and must be retrained before use; '
+                         'using the rule-based starting settings.') from None
     raw=(directory/'model.json.gz').read_bytes()
     if len(raw)>5_000_000 or hashlib.sha256(raw).hexdigest()!=manifest['sha256']:
         raise ValueError('Model checksum mismatch')
@@ -113,4 +117,5 @@ def recommend(method, base, context, fallback, *, protocol='native', hosted=True
         report['reasons'].append('Family-held-out evidence: '+model['report']['evidence']+'.')
         return report
     except (OSError,ValueError,KeyError,TypeError,OverflowError,IndexError) as exc:
-        return decline('Model asset is missing, invalid or incompatible; using the rule-based starting settings.')
+        reason=str(exc) if 'retired' in str(exc) else 'Model asset is missing, invalid or incompatible; using the rule-based starting settings.'
+        return decline(reason)
