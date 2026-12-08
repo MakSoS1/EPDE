@@ -17,7 +17,7 @@ from epde.interface.search_config import (
     GROUP_CLASSES, KEY_GROUP, MULTI_OBJECTIVE_OPERATORS, SPARSITY_REGISTRY,
     default_device,
     TOKEN_REGISTRY, UNSET, FromConfig, SearchConfig, build_tokens,
-    collect_overrides, load_search_config, resolve_sparsity)
+    collect_overrides, load_search_config, resolve_patience, resolve_sparsity)
 
 
 # ---------------------------------------------------------------------------
@@ -54,7 +54,7 @@ class TestDefaultPin:
 
     def test_domain_and_preprocessing(self):
         cfg = load_search_config()
-        assert cfg.domain.boundary_width == 5        # createDomain
+        assert cfg.domain.boundary_width == 'auto'   # createDomain; was 5
         assert cfg.domain.time_axis == 0
         assert cfg.preprocessing.default_preprocessor_type == 'poly'
         assert cfg.preprocessing.preprocessor_kwargs == {}
@@ -77,7 +77,7 @@ class TestDefaultPin:
         cfg = load_search_config().objectives
         assert cfg.discrepancy_metric == 'wape'
         assert cfg.complexity_metric == 'factors'
-        assert cfg.instability_metric == 'chi2'
+        assert cfg.instability_metric == 'dyad'
         assert cfg.single_objective_metric == 'discrepancy'
         assert cfg.anchor_on_residual is False
         assert cfg.multiobjective_mode is True
@@ -136,10 +136,12 @@ class TestDefaultPin:
         assert cfg.solver.pinn_loss_mult == 0.0
         assert cfg.evolution.operators['SolverBasedFitness']['pinn_loss_mult'] == 2.0
 
-    def test_evolution_defaults_are_the_multiobjective_ones(self):
+    def test_evolution_defaults(self):
         cfg = load_search_config().evolution
-        assert cfg.population_size == 6      # set_moeadd_params
-        assert cfg.training_epochs == 100
+        assert cfg.population_size == 'auto'      # set_moeadd_params; was 6
+        assert cfg.training_epochs == 100         # the most epochs (no 'auto')
+        assert cfg.early_stopping_patience == 'auto'  # 5, None for plain NSGA-II
+        assert resolve_patience(cfg.early_stopping_patience, 'repair', cfg.engine) == 5
         assert cfg.neighbors_number == 3
         assert cfg.PBI_penalty == 5.0
         assert cfg.subregion_mating_limitation == 0.9
@@ -152,20 +154,24 @@ class TestDefaultPin:
 
 
 class TestSingleObjectiveDefaults:
-    """``set_singleobjective_params`` used 4 / 50 where MOEA/D used 6 / 100.
-    Flipping the mode must not silently change them."""
+    """``set_singleobjective_params`` used 4 / 50 where MOEA/D used 6 / 100, and
+    the loader substituted them on a mode flip. Both modes now share the
+    defaults (population 'auto', resolved per mode at fit time; at most 100
+    epochs, patience 'auto'), so nothing is substituted."""
 
-    def test_mode_flip_restores_the_single_objective_values(self):
+    def test_mode_flip_keeps_auto(self):
         cfg = load_search_config(
             overrides=collect_overrides(multiobjective_mode=False))
-        assert cfg.evolution.population_size == 4
-        assert cfg.evolution.training_epochs == 50
+        assert cfg.evolution.population_size == 'auto'
+        assert (cfg.evolution.training_epochs, cfg.evolution.early_stopping_patience) == (100, 'auto')
+        assert resolve_patience(cfg.evolution.early_stopping_patience,
+                                cfg.search_space.system_rps_mode, cfg.evolution.engine) == 5
 
     def test_explicit_kwarg_still_wins(self):
         cfg = load_search_config(overrides=collect_overrides(
             multiobjective_mode=False, population_size=11))
         assert cfg.evolution.population_size == 11
-        assert cfg.evolution.training_epochs == 50
+        assert cfg.evolution.training_epochs == 100
 
     def test_explicit_file_value_still_wins(self, tmp_path):
         path = _write(tmp_path, {'evolution': {'population_size': 9}})
@@ -353,7 +359,7 @@ class TestKeyGroup:
                                                   population_size=UNSET)
         assert cfg.solver.use_solver is True
         assert cfg.domain.boundary_width == 7
-        assert cfg.evolution.population_size == 6
+        assert cfg.evolution.population_size == 'auto'
 
 
 class TestCoverageTotality:
@@ -373,14 +379,15 @@ class TestCoverageTotality:
         'population', 'optimizer', 'net', 'additional_tokens',
         'cached_token_tensors', 'system', 'boundary_conditions', 'system_file',
         # data
-        'grids', 'entries', 'domain', 'data', 'ID', 'cache_id', 'grid',
+        'grids', 'entries', 'domain', 'data', 'ID', 'cache_id', 'grid', 'sample_key',
         'variable_names', 'example_tensor', 'mem_for_cache_frac',
         'mem_for_cache_abs',
         # reporting, not search configuration
         'only_print', 'only_str', 'num', 'dimensions',
         # owned by the operator that reads it: the default comes from
-        # LASSOSparsity.initial_sparsity_interval and this is a per-run
-        # override of it, not a description of the search space
+        # LASSOSparsity.initial_sparsity_interval (configured through
+        # sparsity_kwargs) and this is a deprecated per-run override of
+        # it, not a description of the search space
         # (see test_sparsity_interval.py).
         'eq_sparsity_interval',
     }
@@ -486,6 +493,14 @@ class TestSparsityRegistry:
         with pytest.raises(ValueError, match='Unknown sparsity'):
             resolve_sparsity('elasticnet')
 
+    def test_the_removed_knee_operator_is_refused_by_name(self):
+        """``sparsity_cls='knee'`` and its complexity budget were removed; a
+        config that still names it fails loud instead of falling back."""
+        with pytest.raises(ValueError, match='Unknown sparsity'):
+            resolve_sparsity('knee')
+        with pytest.raises(ValueError, match='Unknown sparsity'):
+            load_search_config(overrides={'sparsity_cls': 'knee'})
+
 
 class TestTokenRegistry:
 
@@ -532,3 +547,79 @@ class TestTokenRegistry:
         specs = load_search_config(path).search_space.tokens
         assert len(specs) == 1
         assert build_tokens(specs)[0].__class__.__name__ == 'GridTokens'
+
+
+class TestFixedCutoffs:
+    """Cut-offs declared once in ``search_config`` and read from there by the modules that use them."""
+
+    def test_the_declared_values(self):
+        from epde.interface import search_config
+        assert search_config.REDUNDANCY_RTOL == 0.1
+        assert search_config.FILL_PRUNE_CAP == 0.9
+        assert search_config.SLAB_ROWS_PER_COLUMN == 4
+
+    def test_the_row_floor_reads_the_slab_rows_at_call_time(self, monkeypatch):
+        from epde.interface import search_config
+        from epde.operators.common import survival
+        # 12 rows, width 0: three slabs of 4 rows fit, two slabs of 8 rows do not.
+        for metric in ('tile', 'dyad'):
+            assert survival.row_floor(metric, (12,), 0) is None
+        monkeypatch.setattr(search_config, 'SLAB_ROWS_PER_COLUMN', 8)
+        assert survival._block_rows(3) == 32
+        for metric in ('tile', 'dyad'):
+            assert survival.row_floor(metric, (12,), 0) is not None
+
+    def test_the_prune_chain_reads_the_cap_at_call_time(self, monkeypatch):
+        import numpy as np
+        from epde.interface import search_config
+        from epde.operators.common import fill_prune as FP
+        rng = np.random.default_rng(0)
+        X = rng.standard_normal((200, 8))
+        y = X[:, [1, 4]] @ np.array([1.5, -0.7]) + 0.2 * rng.standard_normal(200)
+        gm = FP.Gram(X.T @ X, X.T @ y, float(y @ y))
+        # A cap of 0 removes nothing by the draw, so every step falls back to one term: seven stages.
+        monkeypatch.setattr(search_config, 'FILL_PRUNE_CAP', 0.0)
+        np.random.seed(3)
+        assert len(FP.prune_chain(gm, list(range(8)), alpha=100.0)) == 7
+        monkeypatch.setattr(search_config, 'FILL_PRUNE_CAP', 0.9)
+        np.random.seed(3)
+        assert len(FP.prune_chain(gm, list(range(8)), alpha=100.0)) < 7
+
+    def test_the_redundancy_test_reads_the_tolerance_at_call_time(self, monkeypatch):
+        import numpy as np
+        import epde
+        from epde.interface import search_config
+        from epde.interface.equation_translator import translate_equation
+        from epde.operators.common.system_redundancy import redundant_equations
+        search = epde.EpdeSearch(use_solver=False, verbose_params={'show_iter_idx': False})
+        t = np.linspace(0.0, 4 * np.pi, 200)
+        _, domain = search.createDomain(t, boundary_width=10, ID=0)
+        search.set_preprocessor(default_preprocessor_type='FD', preprocessor_kwargs={})
+        _, trajectory = search.createTrajectory(
+            {'u': np.sin(t) + 2.0, 'v': np.cos(t) + 0.3 * np.sin(2 * t) + 2.0}, domain, cache_id=0)
+        search.create_pool(data=[trajectory], max_deriv_order=(2,), data_fun_pow=2)
+        du, dv = 'du/dx0{power: 1.0}', 'dv/dx0{power: 1.0}'
+        ddu, ddv = 'd^2u/dx0^2{power: 1.0}', 'd^2v/dx0^2{power: 1.0}'
+        u, v = 'u{power: 1.0}', 'v{power: 1.0}'
+        # u' + v' = 20 (u - v) beside its own time derivative: the derivative follows.
+        texts = {'u': f'-1.0 * {ddv} + 20.0 * {du} + -20.0 * {dv} + 0.0 = {ddu}',
+                 'v': f'-1.0 * {du} + 20.0 * {u} + -20.0 * {v} + 0.0 = {dv}'}
+        weights = {'u': [-1.0, 20.0, -20.0, 0.0], 'v': [-1.0, 20.0, -20.0, 0.0]}
+        system = translate_equation(texts, search.pool, all_vars=list(texts))
+        factors = {'factors_num': [1, 2], 'probas': [0.65, 0.35]}
+        for var in texts:
+            eq = system.vals[var]
+            eq.main_var_to_explain = var
+            eq.metaparameters['max_factors_in_term']['value'] = dict(factors)
+            for term in eq.structure:
+                term.max_factors_in_term = dict(factors)
+            eq.weights_internal = np.array(weights[var], dtype=float)
+            eq.weights_final = eq.weights_internal.copy()
+            eq.weights_internal_evald = True
+            eq.weights_final_evald = True
+            eq.target_idx = len(eq.structure) - 1
+        equations = [system.vals['u'], system.vals['v']]
+        ranges = [(0.0, 4 * np.pi)]
+        assert redundant_equations(equations, ranges) == [0]
+        monkeypatch.setattr(search_config, 'REDUNDANCY_RTOL', 0.0)
+        assert redundant_equations(equations, ranges) == []

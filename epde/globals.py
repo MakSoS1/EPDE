@@ -17,11 +17,9 @@ import torch.nn.functional as F
 # device = torch.device('cpu') # TODO: make system-agnostic approach
 
 from epde.cache.cache_refactored import Cache
-from epde.structure.domain import TrajectoriesManager
 
 from epde.cache.ctrl_cache import ControlNNContainer
 from epde.supplementary import create_solution_net, AutogradDeriv
-from epde.preprocessing.smoothers import NN
 
 
 # ---------------------------------------------------------------------------
@@ -44,11 +42,10 @@ from epde.preprocessing.smoothers import NN
 # cache and not a setting. The vcoef estimator's actual knobs (``k_max``,
 # ``freq_coef``, ``mode_decouple``) now live on ``VaryingCoefSetup``.
 
-# Basis resolution per ``(grid_shape, main_var)`` for the varying-coefficient
-# stability estimator, resolved once from the Taylor microscale and reused for
-# every candidate so the basis is identical across individuals. Cleared by
-# ``init_caches``: a stale per-axis resolution from a previous search must not
-# bleed into a new one, since the source data or grid shape may both differ.
+# Basis resolution per ``(grid_shape, main_var, trajectory)`` for the
+# varying-coefficient stability estimator. It holds Taylor microscale mode
+# counts and once-per-key fallback warnings for the currently bound data.
+# The trajectory manager clears it when resetting the bindings.
 vc_modes_cache: dict = {}
 
 
@@ -71,13 +68,12 @@ def init_caches(set_grids: bool = False):
         None
     """
     global tensor_cache, grid_cache, initial_data_cache, samples_manager
+    from epde.structure.domain import TrajectoriesManager
 
-    samples_manager = TrajectoriesManager()
+    samples_manager = TrajectoriesManager(vc_modes_cache=vc_modes_cache)
     tensor_cache = Cache()
     initial_data_cache = Cache()
     grid_cache = Cache() if set_grids else None
-    # Per-search state, reset with the caches it is derived from.
-    vc_modes_cache.clear()
 
 
 # def init_eq_search_operator(operator):
@@ -120,8 +116,9 @@ def delete_cache():
         if cache is not None:
             cache.initMemory()
     if globals().get('samples_manager') is not None:
-        samples_manager = TrajectoriesManager()
-    vc_modes_cache.clear()
+        samples_manager.reset()
+    else:
+        vc_modes_cache.clear()
 
 
 class TrainHistory(object):
@@ -166,6 +163,13 @@ class EPDEUsageWarning(UserWarning):
     """An argument EPDE accepted and will not act on."""
 
 
+def configure_warning_filters(show_warnings):
+    if not show_warnings:
+        warnings.filterwarnings('ignore')
+        for category in (EPDEDeprecationWarning, EPDEUsageWarning):
+            warnings.simplefilter('default', category)
+
+
 def init_verbose(plot_DE_solutions : bool = False, show_iter_idx : bool = True,
                  show_iter_fitness : bool = False, show_iter_stats : bool = False,
                  show_ann_loss : bool = False, show_warnings : bool = False,
@@ -186,17 +190,7 @@ def init_verbose(plot_DE_solutions : bool = False, show_iter_idx : bool = True,
             display warnings arising during the operation of the algorithm, default - False
     """
     global verbose
-    if not show_warnings:
-        warnings.filterwarnings("ignore")
-        # ...but never EPDE's own API diagnostics. The line above is
-        # process-global, permanent and category-blind, so simply CONSTRUCTING
-        # an EpdeSearch used to silence every later warning in the process --
-        # including the deprecation notices that tell a script author their
-        # call form is going away, which is the one audience that cannot act
-        # on a warning it never sees. Registered after the ignore, hence ahead
-        # of it in the filter list.
-        for category in (EPDEDeprecationWarning, EPDEUsageWarning):
-            warnings.filterwarnings("default", category=category)
+    configure_warning_filters(show_warnings)
     verbose = VerboseManager(plot_DE_solutions, show_iter_idx, show_iter_fitness,
                              show_iter_stats, show_ann_loss, show_warnings,
                              candidate_objectives)

@@ -8,6 +8,7 @@ Created on Thu Mar  5 13:16:43 2020
 
 import numpy as np
 import copy
+import warnings
 import torch
 from typing import Callable, Dict, List, Union
 
@@ -19,8 +20,25 @@ except ImportError:
 import epde.globals as global_var
 from epde.structure.Tokens import TerminalToken
 from epde.supplementary import factor_params_to_str, train_ann, use_ann_to_predict, exp_form
+from epde.structure.evaluation_rows import accepts_context, call_with_context, resolve_context
 from epde.structure.structure_template import _deepcopy_slots
-from epde.evaluators import simple_function_evaluator
+from epde.evaluators import CustomEvaluator, simple_function_evaluator
+
+
+# A parameter declared with a grid (``TokenFamily.set_params(param_grids=...)``,
+# e.g. ``np.linspace(lo, hi, num)``) takes only the grid's values. Every value
+# a factor holds is one of the stored grid floats, so equal grid points are
+# bit-equal and carry one label (the value itself).
+
+def grid_index(value, grid) -> int:
+    """Index of the grid value nearest to ``value`` (the lower one on a tie)."""
+    return int(np.argmin(np.abs(np.asarray(grid, dtype=float) - value)))
+
+
+def snap_to_grid(value, grid):
+    """The grid value nearest to ``value``."""
+    return grid[grid_index(value, grid)]
+
 
 class EvaluatorContained(object):
     """
@@ -41,7 +59,8 @@ class EvaluatorContained(object):
         self._evaluator = eval_function
         # self.eval_kwargs_keys = eval_kwargs_keys
 
-    def apply(self, token, func_args=None): # , **kwargs structural=False, , torch_mode=False
+    @accepts_context
+    def apply(self, token, func_args=None, *, context=None):
         """
         Apply the defined evaluator to evaluate the token with specific parameters.
 
@@ -54,8 +73,9 @@ class EvaluatorContained(object):
             `TypeError`
                 If the evaluator could not be applied to the token.
         """
-        # assert list(kwargs.keys()) == self.eval_kwargs_keys, f'Kwargs {kwargs.keys()} != {self.eval_kwargs_keys}'
-        return self._evaluator(token, func_args) # structural, , torch_mode = torch_mode
+        evaluator = self._evaluator
+        operation = evaluator.__call__ if isinstance(evaluator, CustomEvaluator) else evaluator
+        return call_with_context(operation, context, token, func_args)
 
 
 class Factor(TerminalToken):
@@ -155,12 +175,30 @@ class Factor(TerminalToken):
         self._status = status_dict
 
     def set_parameters(self, params_description: dict, equality_ranges: dict,
-                       random=True, **kwargs):
+                       random=True, param_grids: dict = None, **kwargs):
         '''
 
-        Avoid periodic parameters (e.g. phase shift) 
+        Avoid periodic parameters (e.g. phase shift)
+
+        ``param_grids`` maps a parameter name to its grid values (see
+        ``TokenFamily.set_params``). A gridded parameter is drawn as a grid
+        index (one draw while the grid has more than one value) and its
+        description carries ``'grid'``. An explicitly passed value of a
+        gridded parameter is moved to its nearest grid value, with an
+        ``EPDEUsageWarning`` when that changes it: a gridded parameter is
+        labelled by its value, which must be a grid value (labelling an
+        off-grid one raises). Without grids nothing here changes.
+
+        A grid given per axis (``{dim value: grid}``, ``TokenFamily.
+        install_param_grid``) holds the values of the factor's own axis: a drawn
+        factor takes its axis first, among those with a grid, then a value of
+        that axis's grid; an explicit one is snapped to the grid of its ``dim``.
+        Either way the description carries that axis's grid, which the
+        operators that shift or blend the parameter snap to.
 
         '''
+        grids = {name: grid for name, grid in (param_grids or {}).items() if grid is not None}
+        per_axis = [grid for grid in grids.values() if isinstance(grid, dict)]
         _params_description = {}
         if not random:
             _params = np.empty(len(kwargs))
@@ -172,16 +210,44 @@ class Factor(TerminalToken):
                 _params[param_idx] = param_info[1]
                 _params_description[param_idx] = {'name': param_info[0],
                                                   'bounds': params_description[param_info[0]]}
+                if param_info[0] in grids:
+                    grid = grids[param_info[0]]
+                    if isinstance(grid, dict):
+                        axis = int(round(float(kwargs['dim'])))
+                        if axis not in grid:
+                            raise ValueError(f'{self.label}: no {param_info[0]} along axis {axis}; the axes '
+                                             f'with one are {sorted(grid)}.')
+                        grid = grid[axis]
+                    _params_description[param_idx]['grid'] = grid
+                    snapped = snap_to_grid(param_info[1], grid)
+                    if snapped != param_info[1]:
+                        warnings.warn(f'{self.label}: {param_info[0]}={param_info[1]} is not one of its grid '
+                                      f'values {list(grid)}; using {snapped}.',
+                                      global_var.EPDEUsageWarning, stacklevel=2)
+                    _params[param_idx] = snapped
         else:
             _params = np.empty(len(params_description))
+            axis = None
+            if per_axis:
+                axes = sorted(set.intersection(*(set(grid) for grid in per_axis)))
+                axis = axes[np.random.randint(0, len(axes))] if len(axes) > 1 else axes[0]
             for param_idx, param_info in enumerate(params_description.items()):
-                if param_info[0] != 'power' or self.status['non_default_power']:
+                grid = grids.get(param_info[0])
+                if isinstance(grid, dict):
+                    grid = grid[axis]
+                if param_info[0] == 'dim' and axis is not None:
+                    _params[param_idx] = axis
+                elif grid is not None and (param_info[0] != 'power' or self.status['non_default_power']):
+                    _params[param_idx] = grid[np.random.randint(0, len(grid)) if len(grid) > 1 else 0]
+                elif param_info[0] != 'power' or self.status['non_default_power']:
                     _params[param_idx] = (np.random.randint(param_info[1][0], param_info[1][1] + 1) if isinstance(param_info[1][0], int)
                                           else np.random.uniform(param_info[1][0], param_info[1][1])) if param_info[1][1] > param_info[1][0] else param_info[1][0]
                 else:
                     _params[param_idx] = 1
                 _params_description[param_idx] = {'name': param_info[0],
                                                   'bounds': param_info[1]}
+                if grid is not None:
+                    _params_description[param_idx]['grid'] = grid
         self.equality_ranges = equality_ranges
         super().__init__(number_params=_params.size, params_description=_params_description,
                          params=_params)
@@ -227,80 +293,42 @@ class Factor(TerminalToken):
             factor_family = [family for family in evaluator.families if family.ftype == self.ftype][0]
             self._evaluator = factor_family._evaluator # TODO: fix calling private attribute
             
-    def evaluate(self, grids: Union[Dict[int, List[np.ndarray]], List[np.ndarray]] = None) -> Dict[int, np.ndarray]: # change structura; tp normalized?
-        # structural=False, torch_mode: bool = False
-        assert self.cache_linked, 'Missing linked cache.'
+    @accepts_context
+    def evaluate(self, grids: Union[Dict[int, List[np.ndarray]], List[np.ndarray]] = None,
+                 *, context=None) -> Dict[int, np.ndarray]:
+        context = resolve_context(context)
+        if context is None:
+            assert self.cache_linked, 'Missing linked cache.'
+        manager = context.manager if context is not None else global_var.samples_manager
         if self.is_deriv and grids is not None:
-            raise Exception('Derivatives have to evaluated on the initial grid') # What is the logic behind it?
+            raise Exception('Derivatives have to evaluated on the initial grid')
 
-        # Key the tensor cache on ``structural_label`` rather than
-        # ``cache_label``: continuous-tolerance params (e.g. trig
-        # ``freq`` with ``equality_ranges['freq'] > 0``) collapse into
-        # bucket indices, so two trig factors with freq=1.99999999 and
-        # freq=2.00000001 share one cache entry instead of evaluating
-        # separately. For factors with only exact-tolerance params
-        # (derivatives, grid, const, ...) the two labels are equal so
-        # behaviour is unchanged.
-        tcache_key = self.structural_label
-        # key = 'structural' if structural else 'base'
-        if (tcache_key, False) in global_var.samples_manager and grids is None:
-            return global_var.samples_manager.get(tcache_key) # structural=structural, torch_mode = torch_mode
+        tcache_key = self.cache_label
+        if grids is None and (tcache_key, False) in manager:
+            return manager.get(tcache_key)
 
-        else:
-            if self.is_deriv and self.evaluator._evaluator != simple_function_evaluator:
-                if grids is not None:
-                    raise Exception('Data-reliant tokens shall not get grids as arguments for evaluation.')
-                if isinstance(self.variable, str):
-                    var = self._all_vars.index(self.variable)
-                    func_arg: Dict[int, np.ndarray] = global_var.samples_manager.get(label=None, deriv_code=(var, self.deriv_code)) 
-                    #    [global_var.tensor_cache.get(label=None, deriv_code=(var, self.deriv_code)),]
-                elif isinstance(self.variable, (list, tuple)):
-                    func_args: Dict[List[np.ndarray]] = dict()
-                    for var_idx, code in enumerate(self.deriv_code):
-                        assert len(self.variable) == len(self.deriv_code)
-                        var_by_samples = global_var.samples_manager.get(label=None, deriv_code=(self.variable[var_idx], code))  # global_var.tensor_cache.get(label=None, deriv_code=(self.variable[var_idx], code))
-                        for key, sample_val in var_by_samples.items():
-                            if len(func_args) == 0:
-                                func_args[key] = [sample_val,]
-                            else:
-                                func_args[key].append(sample_val)
-
-                value = self.evaluator.apply(self, func_args = func_arg)
+        if self.is_deriv and self.evaluator._evaluator != simple_function_evaluator:
+            if isinstance(self.variable, str):
+                var = self._all_vars.index(self.variable)
+                func_args = manager.get(label=None, deriv_code=(var, self.deriv_code))
             else:
-                if grids is None:
-                    grids = [None,]
-                if isinstance(grids, list):
-                    grids = {-1: grids}
+                assert len(self.variable) == len(self.deriv_code)
+                func_args = {}
+                for var, code in zip(self.variable, self.deriv_code):
+                    samples = manager.get(label=None, deriv_code=(var, code))
+                    for key, value in samples.items():
+                        func_args.setdefault(key, []).append(value)
+            values = call_with_context(self.evaluator.apply, context, self, func_args=func_args)
+            self.saved['base'] = manager.add(tcache_key, values)
+            return values
 
-                if not isinstance(grids, dict):
-                    raise TypeError(f'grids have to be a dict, yet obtained {type(grids)} - typed object.')
-                # else:
-                #     assert isinstance(func_args, dict), \
-                #         'Arg. func_args for CustomEvaluator must be None or DICT of lists of np.ndarrays.'
-                #     assert all([isinstance(func_arg, list) for func_arg in func_args]), \
-                #         'Arg. func_args for CustomEvaluator must be None or dict of LISTS of np.ndarrays.'
-                #     assert all([all([isinstance(arr, np.ndarray) for arr in func_arg]) for func_arg in func_args]), \
-                #         'Arg. func_args for CustomEvaluator must be None or dict of lists of NP.NDARRAYS.'
-                value = self.evaluator.apply(self, func_args = grids)
-            if grids is None:
-                if self.is_deriv and self.evaluator._evaluator == simple_function_evaluator:
-                    full_deriv_code = (self._all_vars.index(self.variable), self.deriv_code)
-                else:
-                    full_deriv_code = None
-
-                # if key == 'structural' and self.status['structural_and_defalut_merged']:
-                #     self.saved[key] = global_var.tensor_cache.add(tcache_key, value, structural=False,
-                #                                                   deriv_code=full_deriv_code)
-                #     global_var.tensor_cache.use_structural(use_base_data=True,
-                #                                            label=tcache_key)
-                # elif key == 'structural' and not self.status['structural_and_defalut_merged']:
-                #     global_var.tensor_cache.use_structural(use_base_data=False,
-                #                                            label=tcache_key,
-                #                                            replacing_data=value)
-                # else:
-                self.saved['base'] = global_var.samples_manager.add(tcache_key, value, structural=False,
-                                                                   deriv_code=full_deriv_code)
-            return value
+        if grids is None:
+            grids = [None]
+        if isinstance(grids, list):
+            grids = {-1: grids}
+        if not isinstance(grids, dict):
+            raise TypeError(f'grids have to be a dict, yet obtained {type(grids)} - typed object.')
+        return call_with_context(self.evaluator.apply, context, self, func_args=grids)
 
     def _invalidate_label_cache(self):
         """Drop memoized ``cache_label`` / ``structural_label`` /
@@ -327,6 +355,16 @@ class Factor(TerminalToken):
         TerminalToken.params.fset(self, params)
         self._invalidate_label_cache()
 
+    def grid_snap(self, value, idx: int):
+        """``value`` for parameter ``idx`` moved to its nearest grid value when
+        that parameter has a grid; otherwise ``value`` itself, untouched.
+        Operators that blend or shift parameters (crossover, parameter
+        mutation) write through this so a gridded parameter stays on its grid."""
+        grid = self.params_description[idx].get('grid')
+        if grid is None:
+            return value
+        return snap_to_grid(value, grid)
+
     def set_param(self, param, name=None, idx=None):
         # Single-parameter mutation path. ``TerminalToken.set_param``
         # writes to ``self._params[idx]`` in place and clears
@@ -343,11 +381,14 @@ class Factor(TerminalToken):
 
     def _quantized_params(self, drop_power: bool = False) -> tuple:
         """Return params with continuous-tolerance ones quantized into bucket
-        indices and exact-equality ones passed through. Continuous params
-        (those with ``equality_ranges[name] > 0``, e.g. trig ``freq``) get
-        ``int((v - bounds[0]) / equality_ranges[name])``; exact-equality
-        params (``power``, ``dim``) stay numeric. When ``drop_power=True``
-        the param named ``'power'`` is omitted from the result tuple.
+        indices and exact-equality ones passed through. A gridded param (its
+        description carries ``'grid'``) is labelled by its value, which must be a grid value.
+        Other continuous params (those with ``equality_ranges[name] > 0``,
+        e.g. trig ``freq`` without a grid) get
+        ``int((v - bounds[0]) / equality_ranges[name])``;
+        exact-equality params (``power``, ``dim``) stay numeric. When
+        ``drop_power=True`` the param named ``'power'`` is omitted from the
+        result tuple.
         """
         parts = []
         for i in range(len(self.params)):
@@ -356,7 +397,19 @@ class Factor(TerminalToken):
                 continue
             v = self.params[i]
             tol = self.equality_ranges.get(name, 0)
-            if tol > 0:
+            grid = self.params_description[i].get('grid')
+            if grid is not None:
+                # A gridded parameter is labelled by its value, which is always
+                # one of the stored grid floats: the label does not depend on
+                # which grid it came from (a grid found in the data changes from
+                # fit to fit), and a writer that skipped the snap fails here
+                # instead of silently sharing a grid point's cached tensor.
+                value = float(v)
+                if value not in grid:
+                    raise ValueError(f'{self.label}: {name}={value} is not one of its grid values {list(grid)}; '
+                                     'a writer of a gridded parameter must snap it (Factor.grid_snap).')
+                parts.append(value)
+            elif tol > 0:
                 origin = self.params_description[i]['bounds'][0]
                 parts.append(int((v - origin) / tol))
             else:

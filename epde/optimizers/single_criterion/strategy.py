@@ -1,12 +1,13 @@
 from epde.optimizers.builder import add_sequential_operators, OptimizationPatternDirector, StrategyBuilder
+from epde.optimizers.candidate_history import active_history, fitted
 from epde.optimizers.single_criterion.optimizer import EvolutionaryStrategy
 from functools import partial
 
-from epde.operators.utils.operator_mappers import map_operator_between_levels
+from epde.operators.utils.operator_mappers import OperatorMapper, map_operator_between_levels
 from epde.operators.utils.template import add_base_param_to_operator
 
-from epde.operators.common.right_part_selection import (EqRightPartSelector,
-                                                        SoEqRightPartSelector)
+from epde.operators.common.equation_target_selection import EqRightPartSelector
+from epde.operators.common.system_target_selection import SoEqRightPartSelector
 from epde.operators.common.fitness import SolverFreeFitness
 from epde.operators.common.objectives import Discrepancy, Instability
 import epde.globals as global_var
@@ -17,7 +18,17 @@ from epde.operators.common.coeff_calculation import LinRegBasedCoeffsEquation
 from epde.operators.singleobjective.mutations import get_singleobjective_mutation
 from epde.operators.singleobjective.variation import get_singleobjective_variation
 from epde.operators.singleobjective.selections import RouletteWheelSelection
-from epde.operators.singleobjective.so_specific import SizeRestriction, FractionElitism
+from epde.operators.singleobjective.so_specific import (SizeRestriction, FractionElitism,
+                                                        ResamplingRightPartSelector)
+
+
+class _SystemFitnessHistory(OperatorMapper):
+    def apply(self, objective, arguments: dict):
+        changed = active_history() is not None and not objective.fitness_calculated
+        super().apply(objective, arguments)
+        if changed and objective.fitness_calculated:
+            fitted(objective, 'singleobjective.fitness')
+
 
 class BaselineDirector(OptimizationPatternDirector):
     def __init__(self) -> None:
@@ -25,20 +36,21 @@ class BaselineDirector(OptimizationPatternDirector):
         self.builder = StrategyBuilder(EvolutionaryStrategy)
 
     def use_baseline(self, params: dict, sparsity_cls=None,
-                     sparsity_kwargs: dict = None, **kwargs):
+                     sparsity_kwargs: dict = None, *, operator_defaults=None, **kwargs):
         variation_params = params.get('variation_params', {})
         mutation_params = params.get('mutation_params', {})
 
-        add_kwarg_to_operator = partial(add_base_param_to_operator, target_dict = kwargs)
+        add_kwarg_to_operator = partial(
+            add_base_param_to_operator, target_dict=kwargs, operator_defaults=operator_defaults)
 
         elitism = FractionElitism()
 
-        mutation = get_singleobjective_mutation(mutation_params = mutation_params)
+        mutation = get_singleobjective_mutation(mutation_params, operator_defaults=operator_defaults)
         elitism_cond_for_mutation = lambda candidate: candidate.elite
         mutation = map_operator_between_levels(mutation, 'chromosome level', 'population level', 
                                                element_condition = elitism_cond_for_mutation)
 
-        variation = get_singleobjective_variation(variation_params = variation_params)
+        variation = get_singleobjective_variation(variation_params, operator_defaults=operator_defaults)
         # variation = map_operator_between_levels(variation, 'chromosome level', 'population level')
 
         selection = RouletteWheelSelection(['parents_fraction'])
@@ -75,7 +87,9 @@ class BaselineDirector(OptimizationPatternDirector):
         fitness_cond = lambda x: not getattr(x, 'fitness_calculated')
         sys_fitness = map_operator_between_levels(eq_fitness, 'gene level', 'chromosome level', 
                                                   objective_condition = fitness_cond)
-        pop_fitness = map_operator_between_levels(sys_fitness, 'chromosome level', 'population level') # TODO: edit in operator_mappers.py 
+        observed_fitness = _SystemFitnessHistory(eq_fitness, 'chromosome level', 'gene level',
+                                                 objective_condition=fitness_cond)
+        pop_fitness = map_operator_between_levels(observed_fitness, 'chromosome level', 'population level')
         
         # Fitness-based right-part selection with zero-term pruning, the
         # same machinery MOEA/D uses (EqRightPartSelector fits each candidate
@@ -88,18 +102,21 @@ class BaselineDirector(OptimizationPatternDirector):
         # pruned structure keeps features aligned with weights_final, and
         # using the data-driven RPS also makes the single-objective search
         # consistent with the multi-objective one.
-        rps_cond = lambda x: any([not elem_eq.right_part_selected for elem_eq in x.vals])
         eq_right_part_selector = EqRightPartSelector()
         eq_right_part_selector.set_suboperators({'fitness_calculation': eq_fitness,
                                                  'sparsity': sparsity,
                                                  'coeff_calc': coeff_calc})
         sys_rps_inner = SoEqRightPartSelector()
         sys_rps_inner.set_suboperators({'eq_right_part_selector': eq_right_part_selector})
-        # rps_cond is a per-chromosome predicate; on a chromosome->population
-        # map it is the element_condition (objective_condition would be
-        # handed the population object, which has no ``.vals``).
-        pop_rps = map_operator_between_levels(sys_rps_inner, 'chromosome level', 'population level',
-                                              element_condition = rps_cond) # TODO: edit in operator_mappers.py
+        # The selector declines an equation it cannot fit; the redraw it once
+        # made in place is the caller's, as in the multi-objective search:
+        # a declined equation is redrawn within RESAMPLE_BUDGET right here.
+        sys_rps = ResamplingRightPartSelector()
+        sys_rps.set_suboperators({'right_part_selector': sys_rps_inner,
+                                  'chromosome_fitness': sys_fitness})
+        # A population map checks right-part selection per chromosome.
+        pop_rps = map_operator_between_levels(sys_rps, 'chromosome level', 'population level',
+                                              element_condition=sys_rps_inner.needs_selection)
 
         population_pruner = SizeRestriction()
 

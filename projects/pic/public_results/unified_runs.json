@@ -13,33 +13,34 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.6305074870593826 * du/dx1{power: 1.0} + 0.0006963158813920857 * d^4u/dx1^4{power: 1.0} + 0.11673991977175195 * d^2u/dx1^2{power: 1.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -0.631·u_x + 0.000696·u_xxxx + 0.117·u_xx",
+   "equation_epde": "-0.0026747637872555612 * d^4u/dx1^4{power: 1.0} = d^2u/dx1^2{power: 1.0}",
+   "equation_plain": "u_xx = -0.00267·u_xxxx",
    "equation_dreamed": null,
    "objectives": [
-    0.5568480762854643,
-    2.363445337486767
+    0.36676021087469873,
+    0.0093071406409258
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 1,
+   "hd": 3,
    "coef_error": null,
-   "re_sum": 0.1319890985874733,
+   "re_sum": 2.0,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 1 term(s).",
+   "verdict_note": "The known law was not found: the closest candidate differs by 3 term(s).",
    "truth_epde": "-0.65 * du/dx1{power: 1.0} + 0.13 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 33.83775813800003,
+   "fit_seconds": 382.5307466999802,
    "record_file": "noisy-advdiff-epde.json",
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -52,7 +53,7 @@
    "seed": 0,
    "method": "pdecomp",
    "method_label": "PySINDy",
-   "equation_epde": "-0.5411275920953571 * u{power: 1.0} + 0.02035238882226929 * u{power: 2.0} + 0.012688506245225366 * u{power: 3.0} + -0.5551303959233559 * du/dx1{power: 1.0} + -0.03546978206194382 * du/dx1{power: 1.0} * u{power: 2.0} + 0.021082917302806925 * du/dx1{power: 1.0} * u{power: 3.0} + 0.02690387040477507 * d^2u/dx1^2{power: 1.0} * u{power: 1.0} + 0.10884427618457518 * sin{power: 1.0, freq: 1.0, dim: 1.0} + 0.026083398100754187 * cos{power: 1.0, freq: 1.0, dim: 0.0} + 0.24922879624518 * cos{power: 1.0, freq: 1.0, dim: 0.0} * sin{power: 1.0, freq: 1.0, dim: 1.0} + -0.3063849070335268 * cos{power: 1.0, freq: 1.0, dim: 1.0} * sin{power: 1.0, freq: 1.0, dim: 0.0} + -0.0667757607716388 * du/dx1{power: 2.0} + 0.027501994439094433 = du/dx0{power: 1.0}",
+   "equation_epde": "-0.541127592095369 * u{power: 1.0} + 0.02035238882227032 * u{power: 2.0} + 0.012688506245229417 * u{power: 3.0} + -0.5551303959233518 * du/dx1{power: 1.0} + -0.03546978206194409 * du/dx1{power: 1.0} * u{power: 2.0} + 0.02108291730280043 * du/dx1{power: 1.0} * u{power: 3.0} + 0.026903870404777527 * d^2u/dx1^2{power: 1.0} * u{power: 1.0} + 0.1088442761845773 * sin{power: 1.0, freq: 1.0, dim: 1.0} + 0.02608339810075507 * cos{power: 1.0, freq: 1.0, dim: 0.0} + 0.2492287962451857 * cos{power: 1.0, freq: 1.0, dim: 0.0} * sin{power: 1.0, freq: 1.0, dim: 1.0} + -0.30638490703353394 * cos{power: 1.0, freq: 1.0, dim: 1.0} * sin{power: 1.0, freq: 1.0, dim: 0.0} + -0.06677576077164246 * du/dx1{power: 2.0} + 0.027501994439096795 = du/dx0{power: 1.0}",
    "equation_plain": "u_t = -0.541·u + 0.0204·u^2 + 0.0127·u^3 − 0.555·u_x − 0.0355·u_x·u^2 + 0.0211·u_x·u^3 + 0.0269·u_xx·u + 0.109·sin(x) + 0.0261·cos(t) + 0.249·cos(t)·sin(x) − 0.306·cos(x)·sin(t) − 0.0668·u_x^2 + 0.0275",
    "equation_dreamed": null,
    "objectives": null,
@@ -62,7 +63,7 @@
    "score_dreamed": null,
    "hd": 13,
    "coef_error": null,
-   "re_sum": 1.145953237040991,
+   "re_sum": 1.1459532370409973,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
@@ -72,10 +73,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 0.042261276000004955,
+   "fit_seconds": 0.03966249999939464,
    "record_file": "noisy-advdiff-pdecomp.json",
    "notes": {
-    "variant": "pysindy_pdecomp_native"
+    "variant": "pysindy_pdecomp_native",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -88,30 +90,31 @@
    "seed": 0,
    "method": "deepmod",
    "method_label": "DeepMoD",
-   "equation_epde": "-0.5271437168121338 * du/dx1{power: 1.0} + 0.0405392050743103 * d^3u/dx1^3{power: 1.0} + -0.11694242060184479 * u{power: 1.0} + 0.00025553139857947826 * d^2u/dx1^2{power: 1.0} * u{power: 1.0} + -0.019951486960053444 * d^4u/dx1^4{power: 1.0} * u{power: 1.0} + -0.13544662296772003 * d^3u/dx1^3{power: 1.0} * u{power: 2.0} + 0.0948222428560257 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -0.527·u_x + 0.0405·u_xxx − 0.117·u + 0.000256·u_xx·u − 0.02·u_xxxx·u − 0.135·u_xxx·u^2 + 0.0948",
+   "equation_epde": "-0.6516874432563782 * du/dx1{power: 1.0} + 0.12659843266010284 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = -0.652·u_x + 0.127·u_xx",
    "equation_dreamed": null,
    "objectives": null,
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 7,
-   "coef_error": null,
-   "re_sum": 1.189009666442871,
-   "success_selected": false,
-   "success_front": false,
-   "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 7 term(s).",
+   "hd": 0,
+   "coef_error": 0.01438098458143381,
+   "re_sum": 0.02876196916286762,
+   "success_selected": true,
+   "success_front": true,
+   "verdict": "exact",
+   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 1.44%.",
    "truth_epde": "-0.65 * du/dx1{power: 1.0} + 0.13 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 9.03063035599996,
+   "fit_seconds": 590.8313876999891,
    "record_file": "noisy-advdiff-deepmod.json",
    "notes": {
-    "variant": "deepmod_pdecomp_native"
+    "variant": "deepmod_pdecomp_native",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -124,8 +127,8 @@
    "seed": 0,
    "method": "discover",
    "method_label": "DISCOVER",
-   "equation_epde": "3.5238187064710376 * diff(add(u1,cos(div(sin(x1),x1))),mul(diff(x1,u1),x1)) = u_t",
-   "equation_plain": " u_t = 3.52·diff(add(u1,cos(div(sin(x1),x1))),mul(diff(x1,u1),x1))",
+   "equation_epde": "-0.623226655236809 * diff(add(diff2(mul(x1,add(add(diff4(x1,u1),x1),x1)),x1),u1),x1) = u_t",
+   "equation_plain": " u_t = -0.623·diff(add(diff2(mul(x1,add(add(diff4(x1,u1),x1),x1)),x1),u1),x1)",
    "equation_dreamed": null,
    "objectives": null,
    "criterion_labels": null,
@@ -144,10 +147,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 2.963783787000011,
+   "fit_seconds": 7.162897599977441,
    "record_file": "noisy-advdiff-discover.json",
    "notes": {
-    "variant": "discover_pdecomp_native"
+    "variant": "discover_pdecomp_native",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -204,33 +208,34 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.00207408645513571 * d^3u/dx1^3{power: 1.0} * u{power: 2.0} + -0.6947848551108945 * du/dx1{power: 1.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -0.00207·u_xxx·u^2 − 0.695·u_x",
+   "equation_epde": "-320.42857200932633 * d^2u/dx1^2{power: 1.0} = d^4u/dx1^4{power: 1.0}",
+   "equation_plain": "u_xxxx = -320·u_xx",
    "equation_dreamed": null,
    "objectives": [
-    0.5212692312869095,
-    0.01656706348748218
+    0.3958176129040448,
+    0.03304613833307769
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 1,
-   "coef_error": 0.024022084714961606,
-   "re_sum": 0.007450206984436373,
+   "hd": 4,
+   "coef_error": null,
+   "re_sum": 1.0,
    "success_selected": false,
-   "success_front": true,
+   "success_front": false,
    "verdict": "not_exact",
-   "verdict_note": "The known law is among the candidates, but another equation was selected.",
+   "verdict_note": "The known law was not found: the closest candidate differs by 4 term(s).",
    "truth_epde": "-0.7 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 40.66932942100004,
+   "fit_seconds": 384.9249979000015,
    "record_file": "transport-epde.json",
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -243,7 +248,7 @@
    "seed": 1,
    "method": "pdecomp",
    "method_label": "PySINDy",
-   "equation_epde": "-0.025396914093191125 * u{power: 1.0} + -0.697568833315302 * du/dx1{power: 1.0} + 0.029623890992984604 * du/dx1{power: 1.0} * u{power: 1.0} + 0.023890262810692647 * du/dx1{power: 1.0} * u{power: 2.0} + -0.023093067059522368 * du/dx1{power: 1.0} * u{power: 3.0} + 0.043246056071392334 * x{power: 1.0, dim: 0.0} + -0.024581178689037864 * sin{power: 1.0, freq: 1.0, dim: 1.0} + 0.05019673975133696 * cos{power: 1.0, freq: 1.0, dim: 0.0} + 0.02747415830104584 * cos{power: 1.0, freq: 1.0, dim: 0.0} * sin{power: 1.0, freq: 1.0, dim: 1.0} + -0.042153510060339676 * cos{power: 1.0, freq: 1.0, dim: 1.0} * sin{power: 1.0, freq: 1.0, dim: 0.0} + 0.01114323507860586 * du/dx1{power: 2.0} + 0.01114323507860586 * d^2u/dx1^2{power: 1.0} * u{power: 1.0} + -0.08391592784070775 = du/dx0{power: 1.0}",
+   "equation_epde": "-0.02539691409318947 * u{power: 1.0} + -0.697568833315303 * du/dx1{power: 1.0} + 0.029623890992984465 * du/dx1{power: 1.0} * u{power: 1.0} + 0.023890262810693178 * du/dx1{power: 1.0} * u{power: 2.0} + -0.023093067059521976 * du/dx1{power: 1.0} * u{power: 3.0} + 0.04324605607138727 * x{power: 1.0, dim: 0.0} + -0.024581178689038523 * sin{power: 1.0, freq: 1.0, dim: 1.0} + 0.05019673975133013 * cos{power: 1.0, freq: 1.0, dim: 0.0} + 0.027474158301044525 * cos{power: 1.0, freq: 1.0, dim: 0.0} * sin{power: 1.0, freq: 1.0, dim: 1.0} + -0.042153510060339204 * cos{power: 1.0, freq: 1.0, dim: 1.0} * sin{power: 1.0, freq: 1.0, dim: 0.0} + 0.011143235078606907 * du/dx1{power: 2.0} + 0.011143235078606907 * d^2u/dx1^2{power: 1.0} * u{power: 1.0} + -0.08391592784069953 = du/dx0{power: 1.0}",
    "equation_plain": "u_t = -0.0254·u − 0.698·u_x + 0.0296·u_x·u + 0.0239·u_x·u^2 − 0.0231·u_x·u^3 + 0.0432·t − 0.0246·sin(x) + 0.0502·cos(t) + 0.0275·cos(t)·sin(x) − 0.0422·cos(x)·sin(t) + 0.0111·u_x^2 + 0.0111·u_xx·u − 0.0839",
    "equation_dreamed": null,
    "objectives": null,
@@ -253,7 +258,7 @@
    "score_dreamed": null,
    "hd": 12,
    "coef_error": null,
-   "re_sum": 0.0034730952638542933,
+   "re_sum": 0.003473095263852866,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
@@ -263,10 +268,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 0.042960482000012234,
+   "fit_seconds": 0.03938209998887032,
    "record_file": "transport-pdecomp.json",
    "notes": {
-    "variant": "pysindy_pdecomp_native"
+    "variant": "pysindy_pdecomp_native",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -279,8 +285,8 @@
    "seed": 1,
    "method": "deepmod",
    "method_label": "DeepMoD",
-   "equation_epde": "-0.7427114248275757 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -0.743·u_x",
+   "equation_epde": "-0.7001664638519287 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = -0.7·u_x",
    "equation_dreamed": null,
    "objectives": null,
    "criterion_labels": null,
@@ -288,21 +294,22 @@
    "instability": null,
    "score_dreamed": null,
    "hd": 0,
-   "coef_error": 0.061016321182251046,
-   "re_sum": 0.061016321182251046,
+   "coef_error": 0.0002378055027553648,
+   "re_sum": 0.0002378055027553648,
    "success_selected": true,
    "success_front": true,
    "verdict": "exact",
-   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 6.10%.",
+   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 0.02%.",
    "truth_epde": "-0.7 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 9.166733975,
+   "fit_seconds": 463.54327179997927,
    "record_file": "transport-deepmod.json",
    "notes": {
-    "variant": "deepmod_pdecomp_native"
+    "variant": "deepmod_pdecomp_native",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -315,8 +322,8 @@
    "seed": 1,
    "method": "discover",
    "method_label": "DISCOVER",
-   "equation_epde": "-0.09014199123391985 * diff(u1,diff(n3(u1),u1)) = u_t",
-   "equation_plain": " u_t = -0.0901·diff(u1,diff(n3(u1),u1))",
+   "equation_epde": "-170.0727820517639 * diff(u1,mul(add(cos(u1),div(diff3(u1,add(x1,x1)),x1)),x1)) = u_t",
+   "equation_plain": " u_t = -170·diff(u1,mul(add(cos(u1),div(diff3(u1,add(x1,x1)),x1)),x1))",
    "equation_dreamed": null,
    "objectives": null,
    "criterion_labels": null,
@@ -335,10 +342,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 3.115044855000008,
+   "fit_seconds": 6.118428600020707,
    "record_file": "transport-discover.json",
    "notes": {
-    "variant": "discover_pdecomp_native"
+    "variant": "discover_pdecomp_native",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -394,33 +402,34 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "1.3825121202308998e-05 * d^4u/dx1^4{power: 1.0} + 0.11999993008417877 * d^2u/dx1^2{power: 1.0} + -0.012862655899638127 * d^2u/dx0^2{power: 1.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = 1.38e-05·u_xxxx + 0.12·u_xx − 0.0129·u_tt",
+   "equation_epde": "8.333127718004617 * du/dx0{power: 1.0} = d^2u/dx1^2{power: 1.0}",
+   "equation_plain": "u_xx = 8.33·u_t",
    "equation_dreamed": null,
    "objectives": [
-    1.607656414908766e-07,
-    2.798377381762699e-08
+    3.372357904187368e-05,
+    1.3635651056475998e-05
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 2,
-   "coef_error": null,
-   "re_sum": 5.82631843581057e-07,
-   "success_selected": false,
-   "success_front": false,
-   "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 2 term(s).",
+   "hd": 0,
+   "coef_error": 2.467444825936712e-05,
+   "re_sum": 2.467444825936712e-05,
+   "success_selected": true,
+   "success_front": true,
+   "verdict": "exact",
+   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 0.00%.",
    "truth_epde": "0.12 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 14.24715465700001,
+   "fit_seconds": 486.80614090000745,
    "record_file": "diffusion-epde.json",
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -433,7 +442,7 @@
    "seed": 0,
    "method": "pdecomp",
    "method_label": "PySINDy",
-   "equation_epde": "0.12000133187151918 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_epde": "0.12000133187151954 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
    "equation_plain": "u_t = 0.12·u_xx",
    "equation_dreamed": null,
    "objectives": null,
@@ -442,8 +451,8 @@
    "instability": null,
    "score_dreamed": null,
    "hd": 0,
-   "coef_error": 1.1098929326528822e-05,
-   "re_sum": 1.1098929326528822e-05,
+   "coef_error": 1.1098929329535675e-05,
+   "re_sum": 1.1098929329535675e-05,
    "success_selected": true,
    "success_front": true,
    "verdict": "exact",
@@ -453,10 +462,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 0.03906298100000072,
+   "fit_seconds": 0.047453800012590364,
    "record_file": "diffusion-pdecomp.json",
    "notes": {
-    "variant": "pysindy_pdecomp_native"
+    "variant": "pysindy_pdecomp_native",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -469,30 +479,31 @@
    "seed": 0,
    "method": "deepmod",
    "method_label": "DeepMoD",
-   "equation_epde": "-0.4288240969181061 * d^2u/dx1^2{power: 1.0} + 0.01345306821167469 * d^4u/dx1^4{power: 1.0} + 0.8075666427612305 * u{power: 1.0} + 2.1063051223754883 * d^2u/dx1^2{power: 1.0} * u{power: 1.0} + -0.007032871246337891 * d^3u/dx1^3{power: 1.0} * u{power: 1.0} + -3.8106181621551514 * u{power: 2.0} + 0.11071686446666718 * du/dx1{power: 1.0} * u{power: 2.0} + -1.466727614402771 * d^2u/dx1^2{power: 1.0} * u{power: 2.0} + 0.05512278899550438 * d^3u/dx1^3{power: 1.0} * u{power: 2.0} + 4.219681739807129 * u{power: 3.0} + 0.06238759309053421 * du/dx1{power: 1.0} * u{power: 3.0} + 0.38883155584335327 * d^2u/dx1^2{power: 1.0} * u{power: 3.0} + 0.027946989983320236 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -0.429·u_xx + 0.0135·u_xxxx + 0.808·u + 2.11·u_xx·u − 0.00703·u_xxx·u − 3.81·u^2 + 0.111·u_x·u^2 − 1.47·u_xx·u^2 + 0.0551·u_xxx·u^2 + 4.22·u^3 + 0.0624·u_x·u^3 + 0.389·u_xx·u^3 + 0.0279",
+   "equation_epde": "0.019761743023991585 * d^2u/dx1^2{power: 1.0} + 0.4657909870147705 * u{power: 1.0} + -1.343153476715088 * u{power: 2.0} + 0.8043681383132935 * u{power: 3.0} + 0.06434088945388794 * d^2u/dx1^2{power: 1.0} * u{power: 3.0} + 0.006585076451301575 = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = 0.0198·u_xx + 0.466·u − 1.34·u^2 + 0.804·u^3 + 0.0643·u_xx·u^3 + 0.00659",
    "equation_dreamed": null,
    "objectives": null,
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 12,
+   "hd": 5,
    "coef_error": null,
-   "re_sum": 4.573534140984218,
+   "re_sum": 0.8353188081334034,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 12 term(s).",
+   "verdict_note": "The known law was not found: the closest candidate differs by 5 term(s).",
    "truth_epde": "0.12 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 9.294983850999984,
+   "fit_seconds": 594.0450447000039,
    "record_file": "diffusion-deepmod.json",
    "notes": {
-    "variant": "deepmod_pdecomp_native"
+    "variant": "deepmod_pdecomp_native",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -505,7 +516,7 @@
    "seed": 0,
    "method": "discover",
    "method_label": "DISCOVER",
-   "equation_epde": "0.12017069258131781 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_epde": "0.1201706925813178 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
    "equation_plain": "u_t = 0.12·u_xx",
    "equation_dreamed": null,
    "objectives": null,
@@ -514,8 +525,8 @@
    "instability": null,
    "score_dreamed": null,
    "hd": 0,
-   "coef_error": 0.001422438177648445,
-   "re_sum": 0.001422438177648445,
+   "coef_error": 0.0014224381776483295,
+   "re_sum": 0.0014224381776483295,
    "success_selected": true,
    "success_front": true,
    "verdict": "exact",
@@ -525,10 +536,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 3.032517214000052,
+   "fit_seconds": 6.0354952000197954,
    "record_file": "diffusion-discover.json",
    "notes": {
-    "variant": "discover_pdecomp_native"
+    "variant": "discover_pdecomp_native",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -584,20 +596,20 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.6499864240080694 * du/dx1{power: 1.0} + -0.0001303429065113677 * d^4u/dx1^4{power: 1.0} + 0.13115355843102278 * d^2u/dx1^2{power: 1.0} + -0.0027352288233651145 * d^2u/dx0^2{power: 1.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -0.65·u_x − 0.00013·u_xxxx + 0.131·u_xx − 0.00274·u_tt",
+   "equation_epde": "-0.6499958671676774 * du/dx1{power: 1.0} + 0.06500465073790246 * d^3u/dx1^3{power: 1.0} + 0.025999955279698044 * u{power: 1.0} + 0.3846152717198634 * d^2u/dx0^2{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = -0.65·u_x + 0.065·u_xxx + 0.026·u + 0.385·u_tt",
    "equation_dreamed": null,
    "objectives": [
-    5.811280638159321e-15,
-    2.963814767229894e-23
+    1.431951714713853e-13,
+    3.7968388932295234e-12
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 2,
+   "hd": 4,
    "coef_error": null,
-   "re_sum": 0.008894412533914611,
+   "re_sum": 1.0000063582035732,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
@@ -607,10 +619,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 22.448007029999985,
+   "fit_seconds": 419.7809130999958,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -731,20 +744,20 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.0027352288233648374 * d^2u/dx0^2{power: 1.0} + 0.13115355843102247 * d^2u/dx1^2{power: 1.0} + -0.6499864240080696 * du/dx1{power: 1.0} + -0.00013034290651145299 * d^4u/dx1^4{power: 1.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -0.00274·u_tt + 0.131·u_xx − 0.65·u_x − 0.00013·u_xxxx",
+   "equation_epde": "-0.6499958671676775 * du/dx1{power: 1.0} + 0.06500465073790247 * d^3u/dx1^3{power: 1.0} + 0.38461527171986354 * d^2u/dx0^2{power: 1.0} + 0.025999955279698124 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = -0.65·u_x + 0.065·u_xxx + 0.385·u_tt + 0.026·u",
    "equation_dreamed": null,
    "objectives": [
-    5.81443835767789e-15,
-    1.0648730731761047e-23
+    1.4319068649541821e-13,
+    3.75652170533175e-12
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 2,
+   "hd": 4,
    "coef_error": null,
-   "re_sum": 0.00889441253391192,
+   "re_sum": 1.000006358203573,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
@@ -754,10 +767,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 25.05256375800002,
+   "fit_seconds": 436.30756309998105,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -878,33 +892,34 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "0.1180393411059966 * d^2u/dx1^2{power: 1.0} + -0.6320658720926418 * du/dx1{power: 1.0} + 0.0007173161315722399 * d^4u/dx1^4{power: 1.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = 0.118·u_xx − 0.632·u_x + 0.000717·u_xxxx",
+   "equation_epde": "122834.84743186373 * d^2u/dx1^2{power: 2.0} + -806.2894075907425 * d^4u/dx1^4{power: 1.0} * u{power: 1.0} = d^4u/dx1^4{power: 2.0}",
+   "equation_plain": "u_xxxx^2 = 1.23e+05·u_xx^2 − 806·u_xxxx·u",
    "equation_dreamed": null,
    "objectives": [
-    0.5667797419617798,
-    0.12036285934931419
+    0.33673644426007926,
+    0.18331416174863832
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 1,
+   "hd": 6,
    "coef_error": null,
-   "re_sum": 0.11959603442673117,
+   "re_sum": 2.0,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 1 term(s).",
+   "verdict_note": "The known law was not found: the closest candidate differs by 3 term(s).",
    "truth_epde": "-0.65 * du/dx1{power: 1.0} + 0.13 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 32.69620066099992,
+   "fit_seconds": 407.35230879997835,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -1025,12 +1040,12 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "0.0004792730934666317 * d^3u/dx1^3{power: 1.0} + -0.6999962708743206 * du/dx1{power: 1.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = 0.000479·u_xxx − 0.7·u_x",
+   "equation_epde": "2.2166643806547017e-06 * d^3u/dx1^3{power: 1.0} + -0.6999982273977738 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = 2.22e-06·u_xxx − 0.7·u_x",
    "equation_dreamed": null,
    "objectives": [
-    4.3689061871440475e-15,
-    2.4083997062433884e-23
+    5.822095317676719e-15,
+    1.1077738996197087e-10
    ],
    "criterion_labels": null,
    "wape": null,
@@ -1038,7 +1053,7 @@
    "score_dreamed": null,
    "hd": 1,
    "coef_error": null,
-   "re_sum": 5.3273223990909665e-06,
+   "re_sum": 2.532288894447581e-06,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
@@ -1048,10 +1063,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 14.972107434000009,
+   "fit_seconds": 448.0093569000019,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -1172,33 +1188,34 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.0003415670038126124 * d^2u/dx1^2{power: 1.0} * d^2u/dx0^2{power: 1.0} + -1.7232738137475997e-07 * d^3u/dx1^3{power: 1.0} + 0.0006666196714951096 * u{power: 2.0} + -0.7011876245462803 * du/dx0{power: 1.0} * du/dx1{power: 1.0} + -0.00025469642079274706 = du/dx0{power: 2.0}",
-   "equation_plain": "u_t^2 = -0.000342·u_xx·u_tt − 1.72e-07·u_xxx + 0.000667·u^2 − 0.701·u_t·u_x − 0.000255",
+   "equation_epde": "2.2166643806547017e-06 * d^3u/dx1^3{power: 1.0} + -0.6999982273977738 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = 2.22e-06·u_xxx − 0.7·u_x",
    "equation_dreamed": null,
    "objectives": [
-    3.158432125640547e-15,
-    3.1140312979693416e-17
+    5.822095317676719e-15,
+    1.1077738996197087e-10
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 8,
+   "hd": 1,
    "coef_error": null,
-   "re_sum": 1.0,
+   "re_sum": 2.532288894447581e-06,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 5 term(s).",
+   "verdict_note": "The known law was not found: the closest candidate differs by 1 term(s).",
    "truth_epde": "-0.7 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 16.438712146000057,
+   "fit_seconds": 438.2926728000166,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -1319,33 +1336,34 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.682472522718329 * du/dx1{power: 1.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -0.682·u_x",
+   "equation_epde": "-315.8319269241214 * d^2u/dx1^2{power: 1.0} = d^4u/dx1^4{power: 1.0}",
+   "equation_plain": "u_xxxx = -316·u_xx",
    "equation_dreamed": null,
    "objectives": [
-    0.5276546550643306,
-    0.031178759017760807
+    0.40389013970358517,
+    0.03392947140343189
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 0,
-   "coef_error": 0.02503925325952989,
-   "re_sum": 0.02503925325952989,
-   "success_selected": true,
-   "success_front": true,
-   "verdict": "exact",
-   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 2.50%.",
+   "hd": 4,
+   "coef_error": null,
+   "re_sum": 1.0,
+   "success_selected": false,
+   "success_front": false,
+   "verdict": "not_exact",
+   "verdict_note": "The known law was not found: the closest candidate differs by 4 term(s).",
    "truth_epde": "-0.7 * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 35.68124113700003,
+   "fit_seconds": 393.5551221999922,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -1466,12 +1484,12 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-3.516615486766406 * d^2u/dx1^2{power: 1.0} + -2.583439840785792 * u{power: 1.0} + -31.23166418238199 * d^2u/dx0^2{power: 1.0} + 0.0 = d^4u/dx1^4{power: 1.0}",
-   "equation_plain": "u_xxxx = -3.52·u_xx − 2.58·u − 31.2·u_tt",
+   "equation_epde": "-3.5003294891877395 * d^2u/dx1^2{power: 1.0} + -2.5717349266671197 * u{power: 1.0} + -32.325609751585446 * d^2u/dx0^2{power: 1.0} = d^4u/dx1^4{power: 1.0}",
+   "equation_plain": "u_xxxx = -3.5·u_xx − 2.57·u − 32.3·u_tt",
    "equation_dreamed": null,
    "objectives": [
-    3.5413934867128487e-13,
-    2.1290142317043845e-25
+    1.4015140888207498e-12,
+    1.7371191807011435e-11
    ],
    "criterion_labels": null,
    "wape": null,
@@ -1489,10 +1507,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 47.443639028999996,
+   "fit_seconds": 502.5478729000024,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -1613,12 +1632,12 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-3.5166154867664057 * d^2u/dx1^2{power: 1.0} + -31.231664182381994 * d^2u/dx0^2{power: 1.0} + -2.5834398407857906 * u{power: 1.0} + 0.0 = d^4u/dx1^4{power: 1.0}",
-   "equation_plain": "u_xxxx = -3.52·u_xx − 31.2·u_tt − 2.58·u",
+   "equation_epde": "-32.32560975158545 * d^2u/dx0^2{power: 1.0} + -3.5003294891877377 * d^2u/dx1^2{power: 1.0} + -2.571734926667117 * u{power: 1.0} = d^4u/dx1^4{power: 1.0}",
+   "equation_plain": "u_xxxx = -32.3·u_tt − 3.5·u_xx − 2.57·u",
    "equation_dreamed": null,
    "objectives": [
-    3.541397538339371e-13,
-    2.117963708606249e-25
+    1.4015149596871467e-12,
+    1.752380078696747e-11
    ],
    "criterion_labels": null,
    "wape": null,
@@ -1636,10 +1655,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 56.752307126000005,
+   "fit_seconds": 487.2195688000065,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -1976,33 +1996,34 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.012862655896124207 * d^2u/dx0^2{power: 1.0} + 0.11999993008417544 * d^2u/dx1^2{power: 1.0} + 1.3825121150040609e-05 * d^4u/dx1^4{power: 1.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -0.0129·u_tt + 0.12·u_xx + 1.38e-05·u_xxxx",
+   "equation_epde": "8.333127718004617 * du/dx0{power: 1.0} = d^2u/dx1^2{power: 1.0}",
+   "equation_plain": "u_xx = 8.33·u_t",
    "equation_dreamed": null,
    "objectives": [
-    1.607656438855613e-07,
-    2.7983764574623434e-08
+    3.372357904187368e-05,
+    1.3635651056475998e-05
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 2,
-   "coef_error": null,
-   "re_sum": 5.826318713366326e-07,
-   "success_selected": false,
-   "success_front": false,
-   "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 2 term(s).",
+   "hd": 0,
+   "coef_error": 2.467444825936712e-05,
+   "re_sum": 2.467444825936712e-05,
+   "success_selected": true,
+   "success_front": true,
+   "verdict": "exact",
+   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 0.00%.",
    "truth_epde": "0.12 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 12.148266092000028,
+   "fit_seconds": 478.126282799989,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -2123,12 +2144,12 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.006008073114084016 * d^4u/dx1^4{power: 1.0} + 0.0 = d^2u/dx1^2{power: 1.0}",
-   "equation_plain": "u_xx = -0.00601·u_xxxx",
+   "equation_epde": "-317.9539826895818 * d^2u/dx1^2{power: 1.0} = d^4u/dx1^4{power: 1.0}",
+   "equation_plain": "u_xxxx = -318·u_xx",
    "equation_dreamed": null,
    "objectives": [
-    0.7000340549010231,
-    0.019329433423716604
+    0.4092822933040542,
+    0.044589469979686686
    ],
    "criterion_labels": null,
    "wape": null,
@@ -2146,10 +2167,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 39.717502448000005,
+   "fit_seconds": 428.3828550000035,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -2270,18 +2292,18 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "773.6212929387515 * u{power: 1.0} + -2031.8362936974663 * u{power: 2.0} + -154.60218340175757 * d^2u/dx1^2{power: 1.0} + 1022.4080706313819 * u{power: 3.0} + 0.0 = d^4u/dx1^4{power: 1.0}",
-   "equation_plain": "u_xxxx = 774·u − 2.03e+03·u^2 − 155·u_xx + 1.02e+03·u^3",
+   "equation_epde": "-0.002600221092045768 * d^4u/dx1^4{power: 1.0} = d^2u/dx1^2{power: 1.0}",
+   "equation_plain": "u_xx = -0.0026·u_xxxx",
    "equation_dreamed": null,
    "objectives": [
-    0.3054332303750739,
-    0.16177462928447206
+    0.39947069426756,
+    0.007955185125388134
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 5,
+   "hd": 2,
    "coef_error": null,
    "re_sum": 1.0,
    "success_selected": false,
@@ -2293,10 +2315,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 30.770959174999973,
+   "fit_seconds": 440.2247470000002,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -2417,33 +2440,34 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-1.0775150974786722 * u{power: 2.0} + -0.14473773214630437 * d^2u/dx0^2{power: 1.0} + 0.8924052288601134 * u{power: 1.0} + 0.1850733138952452 * u{power: 3.0} + 3.6413063748298725e-05 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -1.08·u^2 − 0.145·u_tt + 0.892·u + 0.185·u^3 + 3.64e-05",
+   "equation_epde": "-0.5333333256727808 * u{power: 3.0} + 0.41666662257834847 * d^2u/dx0^2{power: 1.0} + 0.5333333253077881 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = -0.533·u^3 + 0.417·u_tt + 0.533·u",
    "equation_dreamed": null,
    "objectives": [
-    2.2853171002980455e-08,
-    1.9282062861143854e-12
+    3.398098321008881e-10,
+    2.4119843013996898e-08
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
    "hd": 3,
-   "coef_error": null,
-   "re_sum": 0.46240040792348197,
+   "coef_error": 6.299093885386853e-10,
+   "re_sum": 1.333333343365265,
    "success_selected": false,
-   "success_front": false,
+   "success_front": true,
    "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 3 term(s).",
+   "verdict_note": "The known law is among the candidates, but another equation was selected.",
    "truth_epde": "0.8 * u{power: 1.0} + -0.8 * u{power: 2.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 31.780682816999615,
+   "fit_seconds": 664.2008234999957,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -2564,33 +2588,34 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.5069733015306399 * u{power: 3.0} + -0.039917146379201025 * u{power: 2.0} + 0.5470922282670329 * u{power: 1.0} + 0.3972040936142928 * d^2u/dx0^2{power: 1.0} + -0.0009615175685791752 * d^2u/dx0^2{power: 1.0} * u{power: 1.0} + -0.00020166321870219474 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -0.507·u^3 − 0.0399·u^2 + 0.547·u + 0.397·u_tt − 0.000962·u_tt·u − 0.000202",
+   "equation_epde": "-0.533333325672777 * u{power: 3.0} + 0.5333333253077827 * u{power: 1.0} + 0.4166666225783061 * d^2u/dx0^2{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = -0.533·u^3 + 0.533·u + 0.417·u_tt",
    "equation_dreamed": null,
    "objectives": [
-    1.201095782634102e-08,
-    1.9576448359434067e-08
+    3.3980933244873834e-10,
+    2.4119920613041516e-08
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 4,
-   "coef_error": null,
-   "re_sum": 1.2662382816922075,
+   "hd": 3,
+   "coef_error": 6.298974536411706e-10,
+   "re_sum": 1.3333333433652717,
    "success_selected": false,
-   "success_front": false,
+   "success_front": true,
    "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 2 term(s).",
+   "verdict_note": "The known law is among the candidates, but another equation was selected.",
    "truth_epde": "0.8 * u{power: 1.0} + -0.8 * u{power: 2.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 12.796459188999997,
+   "fit_seconds": 683.4049383000238,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -2711,33 +2736,34 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "0.7996874985208192 * u{power: 1.0} + -0.7996051981040885 * u{power: 2.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = 0.8·u − 0.8·u^2",
+   "equation_epde": "-0.002619891305981954 * d^4u/dx1^4{power: 1.0} = d^2u/dx1^2{power: 1.0}",
+   "equation_plain": "u_xx = -0.00262·u_xxxx",
    "equation_dreamed": null,
    "objectives": [
-    0.32329290118308923,
-    0.00023663057992965707
+    0.3227386270234528,
+    0.008524857021300928
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 0,
-   "coef_error": 0.0004420646094327463,
-   "re_sum": 0.0008841292188654926,
-   "success_selected": true,
-   "success_front": true,
-   "verdict": "exact",
-   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 0.04%.",
+   "hd": 5,
+   "coef_error": null,
+   "re_sum": 2.0,
+   "success_selected": false,
+   "success_front": false,
+   "verdict": "not_exact",
+   "verdict_note": "The known law was not found: the closest candidate differs by 5 term(s).",
    "truth_epde": "0.8 * u{power: 1.0} + -0.8 * u{power: 2.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 17.669490045000003,
+   "fit_seconds": 471.7446842000063,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -2858,33 +2884,34 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "73.55077923320113 * u{power: 2.0} + -30.19508939889917 * u{power: 3.0} + -59.52287486845985 * u{power: 1.0} + 15.944308919841852 = d^2u/dx0^2{power: 1.0}",
-   "equation_plain": "u_tt = 73.6·u^2 − 30.2·u^3 − 59.5·u + 15.9",
+   "equation_epde": "-0.002597948000574504 * d^4u/dx1^4{power: 1.0} = d^2u/dx1^2{power: 1.0}",
+   "equation_plain": "u_xx = -0.0026·u_xxxx",
    "equation_dreamed": null,
    "objectives": [
-    0.9994359005023458,
-    0.000354289384603175
+    0.3135298724907154,
+    0.00812815296090725
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 4,
-   "coef_error": 0.003396663901107169,
+   "hd": 5,
+   "coef_error": null,
    "re_sum": 2.0,
    "success_selected": false,
-   "success_front": true,
+   "success_front": false,
    "verdict": "not_exact",
-   "verdict_note": "The known law is among the candidates, but another equation was selected.",
+   "verdict_note": "The known law was not found: the closest candidate differs by 5 term(s).",
    "truth_epde": "0.8 * u{power: 1.0} + -0.8 * u{power: 2.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 17.870347836000008,
+   "fit_seconds": 475.91819239998586,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -3005,33 +3032,34 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.0002551638099050869 * d^4u/dx1^4{power: 1.0} + -0.9975349560442367 * du/dx0{power: 1.0} + 0.16954009101886716 * d^2u/dx1^2{power: 1.0} + 0.0 = u{power: 1.0} * du/dx1{power: 1.0}",
-   "equation_plain": "u·u_x = -0.000255·u_xxxx − 0.998·u_t + 0.17·u_xx",
+   "equation_epde": "-0.9998745660482604 * du/dx1{power: 1.0} * u{power: 1.0} + 0.1700056928600187 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = -1·u_x·u + 0.17·u_xx",
    "equation_dreamed": null,
    "objectives": [
-    0.0005972073047937459,
-    0.0019208303140268478
+    2.8339775213855546e-05,
+    7.06181507274886e-05
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 1,
-   "coef_error": null,
-   "re_sum": 0.002712032226488036,
-   "success_selected": false,
-   "success_front": false,
-   "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 1 term(s).",
+   "hd": 0,
+   "coef_error": 7.946068180713541e-05,
+   "re_sum": 0.00015892136361427082,
+   "success_selected": true,
+   "success_front": true,
+   "verdict": "exact",
+   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 0.01%.",
    "truth_epde": "-1.0 * u{power: 1.0} * du/dx1{power: 1.0} + 0.17 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 21.724273922000066,
+   "fit_seconds": 464.2575354000146,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -3152,33 +3180,34 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "0.16954009101886722 * d^2u/dx1^2{power: 1.0} + -0.00025516380990508005 * d^4u/dx1^4{power: 1.0} + -0.9975349560442369 * du/dx0{power: 1.0} + 0.0 = u{power: 1.0} * du/dx1{power: 1.0}",
-   "equation_plain": "u·u_x = 0.17·u_xx − 0.000255·u_xxxx − 0.998·u_t",
+   "equation_epde": "0.17000569286001857 * d^2u/dx1^2{power: 1.0} + -0.9998745660482664 * u{power: 1.0} * du/dx1{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = 0.17·u_xx − 1·u·u_x",
    "equation_dreamed": null,
    "objectives": [
-    0.0005972073047936902,
-    0.0019208303139882559
+    2.833977521383352e-05,
+    7.061815072676606e-05
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 1,
-   "coef_error": null,
-   "re_sum": 0.0027120322264876503,
-   "success_selected": false,
-   "success_front": false,
-   "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 1 term(s).",
+   "hd": 0,
+   "coef_error": 7.946068180372963e-05,
+   "re_sum": 0.00015892136360745926,
+   "success_selected": true,
+   "success_front": true,
+   "verdict": "exact",
+   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 0.01%.",
    "truth_epde": "-1.0 * u{power: 1.0} * du/dx1{power: 1.0} + 0.17 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 20.57450308700004,
+   "fit_seconds": 442.56782029999886,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -3299,12 +3328,12 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.006037949781186556 * d^4u/dx1^4{power: 1.0} + 0.0 = d^2u/dx1^2{power: 1.0}",
-   "equation_plain": "u_xx = -0.00604·u_xxxx",
+   "equation_epde": "-311.24721922238206 * d^2u/dx1^2{power: 1.0} = d^4u/dx1^4{power: 1.0}",
+   "equation_plain": "u_xxxx = -311·u_xx",
    "equation_dreamed": null,
    "objectives": [
-    0.7625287246123601,
-    0.018413714645764807
+    0.4416130803561259,
+    0.05649144136863295
    ],
    "criterion_labels": null,
    "wape": null,
@@ -3322,10 +3351,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 49.40857872200013,
+   "fit_seconds": 407.54410810000263,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -3446,18 +3476,18 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-94.28870929051588 * d^2u/dx1^2{power: 1.0} + 133.39537396125758 * x{power: 1.0, dim: 0.0} * d^2u/dx1^2{power: 1.0} + 0.0 = d^4u/dx1^4{power: 1.0} * cos{power: 1.0, freq: 2.0, dim: 0.0}",
-   "equation_plain": "u_xxxx·cos(2t) = -94.3·u_xx + 133·t·u_xx",
+   "equation_epde": "-315.91857518276936 * d^2u/dx1^2{power: 1.0} = d^4u/dx1^4{power: 1.0}",
+   "equation_plain": "u_xxxx = -316·u_xx",
    "equation_dreamed": null,
    "objectives": [
-    0.7561107927378191,
-    0.03777448336474579
+    0.4337566156877407,
+    0.05497206361065034
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 4,
+   "hd": 3,
    "coef_error": null,
    "re_sum": 2.0,
    "success_selected": false,
@@ -3469,10 +3499,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 45.291793992000066,
+   "fit_seconds": 382.72062380000716,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -3593,12 +3624,12 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "0.16999856033508487 * d^2u/dx1^2{power: 1.0} + -0.00863953518086906 * d^2u/dx0^2{power: 1.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = 0.17·u_xx − 0.00864·u_tt",
+   "equation_epde": "0.16999913497518437 * d^2u/dx1^2{power: 1.0} + -3.743150591732749e-05 * d^2u/dx0^2{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = 0.17·u_xx − 3.74e-05·u_tt",
    "equation_dreamed": null,
    "objectives": [
-    1.3687452526933304e-14,
-    3.1695415085431963e-24
+    3.1595755077055895e-14,
+    8.622558590271163e-10
    ],
    "criterion_labels": null,
    "wape": null,
@@ -3606,7 +3637,7 @@
    "score_dreamed": null,
    "hd": 1,
    "coef_error": null,
-   "re_sum": 8.468617147898182e-06,
+   "re_sum": 5.088381268460745e-06,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
@@ -3616,10 +3647,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 18.620299446000004,
+   "fit_seconds": 485.47443590001785,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -3740,12 +3772,12 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.008639535180868862 * d^2u/dx0^2{power: 1.0} + 0.1699985603350849 * d^2u/dx1^2{power: 1.0} + 0.0 = du/dx0{power: 1.0}",
-   "equation_plain": "u_t = -0.00864·u_tt + 0.17·u_xx",
+   "equation_epde": "0.17000454397235257 * d^2u/dx1^2{power: 1.0} + 4.3272197512333246e-06 * u{power: 1.0} = du/dx0{power: 1.0}",
+   "equation_plain": "u_t = 0.17·u_xx + 4.33e-06·u",
    "equation_dreamed": null,
    "objectives": [
-    1.3682214187127617e-14,
-    4.781265728426061e-24
+    3.1584603157433054e-14,
+    9.82560423191717e-10
    ],
    "criterion_labels": null,
    "wape": null,
@@ -3753,7 +3785,7 @@
    "score_dreamed": null,
    "hd": 1,
    "coef_error": null,
-   "re_sum": 8.468617147734913e-06,
+   "re_sum": 2.6729249132678383e-05,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
@@ -3763,10 +3795,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 16.380096281000007,
+   "fit_seconds": 512.2657568000141,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -3887,12 +3920,12 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.0060853814714804545 * d^4u/dx1^4{power: 1.0} + 0.0 = d^2u/dx1^2{power: 1.0}",
-   "equation_plain": "u_xx = -0.00609·u_xxxx",
+   "equation_epde": "-0.0026752298925144897 * d^4u/dx1^4{power: 1.0} = d^2u/dx1^2{power: 1.0}",
+   "equation_plain": "u_xx = -0.00268·u_xxxx",
    "equation_dreamed": null,
    "objectives": [
-    0.6765215895316531,
-    0.005882687873842214
+    0.3837783919361091,
+    0.009682974112034136
    ],
    "criterion_labels": null,
    "wape": null,
@@ -3910,10 +3943,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 47.01676907800001,
+   "fit_seconds": 396.205564200005,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -4034,33 +4068,34 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.002394077335611476 * d^4u/dx1^4{power: 1.0} + -0.48445898897526396 * u{power: 3.0} * x{power: 2.0, dim: 1.0} + -0.40586632522182875 * d^2u/dx1^2{power: 1.0} + 0.0 = u{power: 1.0} * du/dx1{power: 1.0}",
-   "equation_plain": "u·u_x = -0.00239·u_xxxx − 0.484·u^3·x^2 − 0.406·u_xx",
+   "equation_epde": "-325.67122613309135 * d^2u/dx1^2{power: 1.0} = d^4u/dx1^4{power: 1.0}",
+   "equation_plain": "u_xxxx = -326·u_xx",
    "equation_dreamed": null,
    "objectives": [
-    0.40519354873256314,
-    0.23579595078880575
+    0.37461705856079874,
+    0.03816016113980214
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 4,
+   "hd": 2,
    "coef_error": null,
    "re_sum": 1.0,
    "success_selected": false,
    "success_front": false,
    "verdict": "not_exact",
-   "verdict_note": "The known law was not found: the closest candidate differs by 1 term(s).",
+   "verdict_note": "The known law was not found: the closest candidate differs by 2 term(s).",
    "truth_epde": "0.17 * d^2u/dx1^2{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 44.474590544999984,
+   "fit_seconds": 361.65320980001707,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -4181,33 +4216,34 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-1.8345146701504975 * u{power: 1.0} + 5.224810650152094 * du/dx0{power: 1.0} + 0.0 = d^2u/dx1^2{power: 1.0}",
-   "equation_plain": "u_xx = -1.83·u + 5.22·u_t",
+   "equation_epde": "5.263017200125817 * du/dx0{power: 1.0} + -1.842081477020848 * u{power: 1.0} = d^2u/dx1^2{power: 1.0}",
+   "equation_plain": "u_xx = 5.26·u_t − 1.84·u",
    "equation_dreamed": null,
    "objectives": [
-    1.518493415731314e-14,
-    9.874177661680889e-29
+    3.514517286865483e-14,
+    1.3635198396733747e-14
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
    "hd": 0,
-   "coef_error": 0.0052640262260348165,
-   "re_sum": 0.010528052452069633,
+   "coef_error": 2.0276280921437683e-05,
+   "re_sum": 4.0552561842875366e-05,
    "success_selected": true,
    "success_front": true,
    "verdict": "exact",
-   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 0.53%.",
+   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 0.00%.",
    "truth_epde": "0.19 * d^2u/dx1^2{power: 1.0} + 0.35 * u{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 20.94119618700006,
+   "fit_seconds": 482.33975799998734,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -4328,33 +4364,34 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "5.224810650152093 * du/dx0{power: 1.0} + -1.8345146701504975 * u{power: 1.0} + 0.0 = d^2u/dx1^2{power: 1.0}",
-   "equation_plain": "u_xx = 5.22·u_t − 1.83·u",
+   "equation_epde": "-1.8420814770208482 * u{power: 1.0} + 5.263017200125818 * du/dx0{power: 1.0} = d^2u/dx1^2{power: 1.0}",
+   "equation_plain": "u_xx = -1.84·u + 5.26·u_t",
    "equation_dreamed": null,
    "objectives": [
-    1.5184663764151662e-14,
-    9.874177661680889e-29
+    3.515272653230192e-14,
+    1.3459411300521108e-14
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
    "hd": 0,
-   "coef_error": 0.005264026226034969,
-   "re_sum": 0.010528052452069938,
+   "coef_error": 2.027628092136464e-05,
+   "re_sum": 4.055256184272928e-05,
    "success_selected": true,
    "success_front": true,
    "verdict": "exact",
-   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 0.53%.",
+   "verdict_note": "Found the known law: the selected equation has exactly its terms. Mean coefficient error 0.00%.",
    "truth_epde": "0.19 * d^2u/dx1^2{power: 1.0} + 0.35 * u{power: 1.0} = du/dx0{power: 1.0}",
    "truth_dreamed": null,
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 22.712696192000067,
+   "fit_seconds": 414.04183280002326,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -4475,12 +4512,12 @@
    "seed": 0,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-0.006066154287282127 * d^4u/dx1^4{power: 1.0} + 0.0 = d^2u/dx1^2{power: 1.0}",
-   "equation_plain": "u_xx = -0.00607·u_xxxx",
+   "equation_epde": "-326.772936733225 * d^2u/dx1^2{power: 1.0} = d^4u/dx1^4{power: 1.0}",
+   "equation_plain": "u_xxxx = -327·u_xx",
    "equation_dreamed": null,
    "objectives": [
-    0.6543642085895254,
-    0.006006298358303909
+    0.3655734485016911,
+    0.031854724411217346
    ],
    "criterion_labels": null,
    "wape": null,
@@ -4498,10 +4535,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 33.15596499100002,
+   "fit_seconds": 394.107606799982,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -4622,18 +4660,18 @@
    "seed": 1,
    "method": "epde",
    "method_label": "EPDE",
-   "equation_epde": "-34.537181853657906 * x{power: 2.0, dim: 1.0} * d^2u/dx1^2{power: 1.0} + 0.0 = d^4u/dx1^4{power: 1.0}",
-   "equation_plain": "u_xxxx = -34.5·x^2·u_xx",
+   "equation_epde": "-331.1820972127446 * d^2u/dx1^2{power: 1.0} = d^4u/dx1^4{power: 1.0}",
+   "equation_plain": "u_xxxx = -331·u_xx",
    "equation_dreamed": null,
    "objectives": [
-    0.7007533719160857,
-    0.5412435954728944
+    0.3556930686309619,
+    0.02608024077667597
    ],
    "criterion_labels": null,
    "wape": null,
    "instability": null,
    "score_dreamed": null,
-   "hd": 5,
+   "hd": 3,
    "coef_error": null,
    "re_sum": 2.0,
    "success_selected": false,
@@ -4645,10 +4683,11 @@
    "missing_terms": [],
    "extra_terms": [],
    "coefficients": {},
-   "fit_seconds": 32.09748028499985,
+   "fit_seconds": 381.99947029998293,
    "record_file": null,
    "notes": {
-    "variant": "default"
+    "variant": "default",
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   },
   {
@@ -7962,6 +8001,86 @@
      81
     ],
     "resampled_uniform": false
+   }
+  },
+  {
+   "run_id": "epde:nir1_h11_airy:n2:s0",
+   "dataset": "nir1_h11_airy",
+   "dataset_title": "Dispersive third-derivative Airy PDE",
+   "kind": "pde_1d",
+   "set": "A",
+   "noise": 2.0,
+   "seed": 0,
+   "method": "epde",
+   "method_label": "EPDE",
+   "equation_epde": "-0.002626074257758526 * d^4u/dx1^4{power: 1.0} = d^2u/dx1^2{power: 1.0}",
+   "equation_plain": "u_xx = -0.00263·u_xxxx",
+   "equation_dreamed": null,
+   "objectives": [
+    0.46139641989774777,
+    0.011656198254768038
+   ],
+   "criterion_labels": null,
+   "wape": null,
+   "instability": null,
+   "score_dreamed": null,
+   "hd": 4,
+   "coef_error": null,
+   "coef_rel_error": null,
+   "re_sum": 1.0,
+   "success_selected": false,
+   "success_front": false,
+   "verdict": "not_exact",
+   "verdict_note": "The known law was not found: the closest candidate differs by 4 term(s).",
+   "truth_epde": "-0.047 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "truth_dreamed": null,
+   "missing_terms": [],
+   "extra_terms": [],
+   "coefficients": {},
+   "fit_seconds": 472.6437607999833,
+   "record_file": null,
+   "notes": {
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
+   }
+  },
+  {
+   "run_id": "epde:nir1_h11_airy:n2:s1",
+   "dataset": "nir1_h11_airy",
+   "dataset_title": "Dispersive third-derivative Airy PDE",
+   "kind": "pde_1d",
+   "set": "A",
+   "noise": 2.0,
+   "seed": 1,
+   "method": "epde",
+   "method_label": "EPDE",
+   "equation_epde": "0.07808543809276754 * d^2u/dx0^2{power: 1.0} = d^2u/dx1^2{power: 1.0}",
+   "equation_plain": "u_xx = 0.0781·u_tt",
+   "equation_dreamed": null,
+   "objectives": [
+    0.7932835307532706,
+    0.04355331381111961
+   ],
+   "criterion_labels": null,
+   "wape": null,
+   "instability": null,
+   "score_dreamed": null,
+   "hd": 4,
+   "coef_error": null,
+   "coef_rel_error": null,
+   "re_sum": 1.0,
+   "success_selected": false,
+   "success_front": false,
+   "verdict": "not_exact",
+   "verdict_note": "The known law was not found: the closest candidate differs by 4 term(s).",
+   "truth_epde": "-0.047 * d^3u/dx1^3{power: 1.0} = du/dx0{power: 1.0}",
+   "truth_dreamed": null,
+   "missing_terms": [],
+   "extra_terms": [],
+   "coefficients": {},
+   "fit_seconds": 450.4671707999951,
+   "record_file": null,
+   "notes": {
+    "source_commit": "6fd50dbd+83e198e8 (upstream domain_refactor 1e4e6a7)"
    }
   }
  ]

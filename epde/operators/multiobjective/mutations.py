@@ -21,6 +21,7 @@ from functools import partial
 from typing import Union
 
 from epde.optimizers.moeadd.moeadd import ParetoLevels
+from epde.structure.evaluation_rows import term_value_key
 
 from epde.structure.main_structures import Equation, SoEq, Term
 from epde.structure.structure_template import check_uniqueness
@@ -42,6 +43,11 @@ class SystemMutation(CompoundOperator):
     key = 'SystemMutation'
     @_loop_stats.timed('SystemMutation.apply')
     def apply(self, objective : SoEq, arguments : dict): # TODO: add setter for best_individuals & worst individuals
+        # evolution.niching='per_variable': an assembled child enters its first
+        # fit unmutated (epde.optimizers.nsga.per_variable).
+        from epde.optimizers.nsga.per_variable import skip_first_mutation
+        if skip_first_mutation(objective):
+            return objective
         self_args, subop_args = self.parse_suboperator_args(arguments = arguments)
 
         # The only caller is ``OffspringUpdater.apply``, which pops the
@@ -60,15 +66,19 @@ class SystemMutation(CompoundOperator):
         # altered_eq = self.suboperators['equation_mutation'].apply(altered_objective.vals[eq_key],
         #                                                           subop_args['equation_mutation'])
         affected_by_mutation = True
-        for eq_key in eqs_keys:
-            if len(eqs_keys) > 1:
-                affected_by_mutation = np.random.random() < self.params['indiv_mutation_prob']
+        # The plain-mode fill reads the other equations' targets from the
+        # system being mutated (plain_moves.mutating_system).
+        from epde.operators.multiobjective.plain_moves import mutating_system
+        with mutating_system(altered_objective):
+            for eq_key in eqs_keys:
+                if len(eqs_keys) > 1:
+                    affected_by_mutation = np.random.random() < self.params['indiv_mutation_prob']
 
-            if affected_by_mutation:
-                altered_eq = self.suboperators['equation_mutation'].apply(altered_objective.vals[eq_key],
-                                                                          subop_args['equation_mutation'])
+                if affected_by_mutation:
+                    altered_eq = self.suboperators['equation_mutation'].apply(altered_objective.vals[eq_key],
+                                                                              subop_args['equation_mutation'])
 
-                altered_objective.vals.replace_gene(gene_key = eq_key, value = altered_eq)
+                    altered_objective.vals.replace_gene(gene_key = eq_key, value = altered_eq)
 
         for param_key in params_keys:
             altered_param = self.suboperators['param_mutation'].apply(altered_objective.vals[param_key],
@@ -80,7 +90,7 @@ class SystemMutation(CompoundOperator):
 
     def use_default_tags(self):
         self._tags = {'mutation', 'chromosome level', 'contains suboperators'}
-    
+
 
 class EquationMutation(CompoundOperator):
     key = 'EquationMutation'
@@ -89,6 +99,13 @@ class EquationMutation(CompoundOperator):
     def apply(self, objective : Equation, arguments : dict):
         self_args, subop_args = self.parse_suboperator_args(arguments = arguments)
 
+        # system_rps_mode='plain': the candidate keeps exactly its terms, so
+        # the mutation selects the support -- one move per call (plain_moves).
+        from epde.interface.search_config import active_config
+        if active_config().search_space.system_rps_mode == 'plain':
+            from epde.operators.multiobjective.plain_moves import plain_mutation
+            return plain_mutation(objective)
+
         # Per the module ownership contract, the enclosing SoEq is the
         # caller's exclusive object (OffspringUpdater pops the only live
         # reference; SystemMutation mutates it in place), so mutating the
@@ -96,12 +113,10 @@ class EquationMutation(CompoundOperator):
         # (was ~5ms per call, ~5000 calls per lv_new rep).
         equation = objective
 
-        # Snapshot the term-set fingerprint before mutation; reset_state runs
-        # below only if the SET changes, so an untouched equation keeps its
-        # right part and skips the term-sweep. Set granularity is sound (the
-        # fit depends only on the term set); the one same-set/different-order
-        # case (drop then re-add the same signature) is blocked by dropped_sigs.
+        # Structural labels govern allowed moves. Exact, position-indexed
+        # columns determine whether the old regression and scores still apply.
         structure_before = equation.terms_labels
+        columns_before = tuple(map(term_value_key, equation.structure))
 
         # Per-term Bernoulli term-replace via the ``mutation`` sub-operator
         # (TermMutation), governed by ``r_mutation``. Without it, mature
@@ -127,9 +142,7 @@ class EquationMutation(CompoundOperator):
                            replace_attempts, mutable_count)
 
         # Signatures dropped by the replace step. The add step below must not
-        # re-add them: that is the only way to restore the original set while
-        # permuting structure order (desyncing the position-indexed weights),
-        # so forbidding it keeps the set-based change detection complete.
+        # re-add them within the same mutation.
         dropped_sigs = structure_before - equation.terms_labels
 
         # Probabilistic term-add: each of the ``n_added_terms`` slots fires a
@@ -151,9 +164,7 @@ class EquationMutation(CompoundOperator):
 
         assert len(equation.terms_labels) == len(equation.structure)
 
-        # Reset RPS state iff the term set actually changed; a no-op mutation
-        # leaves the equation's right-part selection intact (not re-swept).
-        if equation.terms_labels != structure_before:
+        if tuple(map(term_value_key, equation.structure)) != columns_before:
             equation.reset_state(reset_right_part=True)
 
         return equation
@@ -330,6 +341,9 @@ class TermParameterMutation(CompoundOperator):
                             parameter_selection[param_idx] = np.min((np.max((parameter_selection[param_idx] + shift, interval[0])), interval[1]))
                         else:
                             parameter_selection[param_idx] = parameter_selection[param_idx] + shift
+                        # A gridded parameter (TokenFamily param_grids) is put
+                        # back on its grid; any other passes unchanged.
+                        parameter_selection[param_idx] = factor.grid_snap(parameter_selection[param_idx], param_idx)
                     factor.params = parameter_selection
             term.structure = filter_powers(term.structure)
             equation._invalidate_label_cache()
@@ -351,8 +365,9 @@ class TermParameterMutation(CompoundOperator):
         self._tags = {'mutation', 'term level', 'exploitation', 'no suboperators'}
 
 
-def get_basic_mutation(mutation_params):
-    add_kwarg_to_operator = partial(add_base_param_to_operator, target_dict = mutation_params)
+def get_basic_mutation(mutation_params, *, operator_defaults=None):
+    add_kwarg_to_operator = partial(
+        add_base_param_to_operator, target_dict=mutation_params, operator_defaults=operator_defaults)
 
     term_mutation = TermMutation([])
 

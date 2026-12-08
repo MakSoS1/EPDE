@@ -119,7 +119,7 @@ class TestTheConfigIsTheSourceOfTruth:
         Python-level duplicate."""
         reset_active_config()
         objectives = active_config().objectives
-        assert objectives.instability_metric == 'chi2'
+        assert objectives.instability_metric == 'dyad'
         assert objectives.discrepancy_metric == 'wape'
         assert objectives.second_objective == 'instability'
 
@@ -186,19 +186,9 @@ class TestSingleObjectiveHonoursTheConfig:
 
     @staticmethod
     def _record(monkeypatch, built):
-        """Capture the filler list at assembly time.
-
-        Only RESET the operator-param singleton here -- it now reads the
-        active config, and the single-objective config is entered by the
-        caller below. Constructing it at this point would capture the
-        multiobjective operator table, which has no
-        ``PopulationLevelCrossover`` block. First use inside the
-        ``using_config`` block builds it against the right one.
-        """
-        from epde.operators.utils.default_parameter_loader import EvolutionaryParams
+        """Capture the filler list at assembly time."""
         from epde.optimizers.single_criterion import strategy as so_strategy
 
-        EvolutionaryParams.reset()
         original = so_strategy.SolverFreeFitness
 
         def _recording(*args, **kwargs):

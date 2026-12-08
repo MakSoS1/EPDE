@@ -1,26 +1,85 @@
+import warnings
+
 import numpy as np
 import torch
 from collections import OrderedDict
+from copy import deepcopy
 
-from typing import Callable, Tuple, List, Union, Literal, Dict
+from typing import Callable, Tuple, List, Union, Literal, Dict, Optional
 from functools import singledispatchmethod, singledispatch
 
 from epde.cache.cache_refactored import Cache, prepareVarTensor, uploadSimpleTokens, uploadGrids
 from epde.decorators import BoundaryExclusion
 from epde.preprocessing.domain_pruning import DomainPruner
+from epde.structure.evaluation_rows import EvaluationContext
 
 from epde.supplementary import define_derivatives
 from epde.evaluators import simple_function_evaluator # , trigonometric_evaluator
 
-from epde.interface.prepared_tokens import DataPolynomials, CustomTokens
+from epde.interface.prepared_tokens import DataPolynomials, CustomTokens, ExternalDerivativesTokens
 from epde.interface.type_checks import *
 from epde.interface.token_family import TFPool, TokenFamily
 
-from epde.preprocessing.preprocessor import ConcretePrepBuilder, PreprocessingPipe
+from epde.preprocessing.preprocessor import ConcretePrepBuilder, PreprocessingPipe, prepare_field
 
 
 RELATIVE_BC_LOC_DIR = {0: (), 1: (0.,), 2: (0., 1.),
                        3: (0., 0., 1.), 4: (0., 0., 1., 1.)}
+
+#: An evaluation stride never thins an axis below this many levels (or below
+#: its whole box, when the box is shorter): the dyad, tile and chi2 partitions
+#: need at least three levels along an axis.
+LATTICE_MIN_LEN = 3
+
+
+def _lattice_len(box_len: int, stride: int) -> int:
+    """Levels a stride keeps of a box: ``len(range(0, box_len, stride))``."""
+    return -(-int(box_len) // int(stride))
+
+
+def _is_positive_int(value) -> bool:
+    return isinstance(value, (int, np.integer)) and not isinstance(value, bool) and value >= 1
+
+
+def resolve_evaluation_stride(shape, boundary_per_axis, stride=None) -> Union[None, Tuple[int, ...]]:
+    """The per-axis evaluation strides, or ``None`` for every interior point.
+
+    The interior box of a grid of ``shape`` with ``boundary_per_axis`` cut off
+    each end keeps, along axis ``i``, the points ``b_i, b_i + k_i, ...`` below
+    ``n_i - b_i``: ``ceil((n_i - 2 b_i) / k_i)`` levels. No axis goes below
+    ``min(box_i, LATTICE_MIN_LEN)`` levels.
+
+    ``stride``: the strides as given (an int strides every axis); each axis is
+    thinned only by its own stride, so time and space are never traded against
+    each other. Derivatives come from the full grid, so a stride drops rows and
+    never coarsens a stencil. A result of all ones is ``None``.
+    """
+    shape = tuple(int(n) for n in shape)
+    bnd = tuple(int(b) for b in boundary_per_axis)
+    if len(bnd) != len(shape):
+        raise ValueError(f'{len(bnd)} boundary widths for a {len(shape)}-axis grid.')
+    box = tuple(n - 2 * b for n, b in zip(shape, bnd))
+    floor = tuple(min(n, LATTICE_MIN_LEN) for n in box)
+    if stride is None:
+        return None
+    strides = tuple(stride) if isinstance(stride, (list, tuple)) else (stride,) * len(box)
+    if len(strides) != len(box) or not all(_is_positive_int(k) for k in strides):
+        raise ValueError(f'evaluation_stride must be a positive integer or {len(box)} of '
+                         f'them (one per axis), instead got {stride!r}.')
+    strides = tuple(int(k) for k in strides)
+    short = [axis for axis, (n, k) in enumerate(zip(box, strides))
+             if _lattice_len(n, k) < floor[axis]]
+    if short:
+        raise ValueError(
+            f'evaluation_stride {strides} keeps fewer than {LATTICE_MIN_LEN} levels along '
+            f'axes {short} of the interior box {box}.')
+    return None if all(k == 1 for k in strides) else strides
+
+
+def _lattice_slices(shape, boundary_per_axis, stride) -> tuple:
+    """Full-grid slices of the kept points: ``b_i : n_i - b_i : k_i`` per axis."""
+    return tuple(slice(int(b), int(n) - int(b), int(k))
+                 for n, b, k in zip(shape, boundary_per_axis, stride))
 
 # class Subdomain(object):
 #     def __init__(self, grid: Union[np.ndarray, List[np.ndarray]]):
@@ -106,11 +165,9 @@ class InputEntry(object):
         else:
             raise TypeError(f'data_tensor arg. in InputEntry.__init__(...) must be a np.ndarray.')
         
-        self.data_tensor = data_tensor
-        #: The field exactly as handed in. ``data_tensor`` is replaced by the
-        #: preprocessor's output (smoothed, when a smoother is set); a solver
-        #: that profiles the observations wants what was observed.
-        self.raw_tensor = data_tensor
+        #: Keep the original observations for weak rows and solver scoring.
+        self.raw_tensor = data_tensor.copy()
+        self.data_tensor = self.raw_tensor
 
     def setDerivatives(self, preprocesser: PreprocessingPipe, deriv_tensors: Union[list, np.ndarray] = None,
                         max_order: Union[list, tuple, int] = 1, grid: list = []):
@@ -133,37 +190,9 @@ class InputEntry(object):
         self.names = deriv_names
         self.d_orders = deriv_orders
 
-        if deriv_tensors is None and isinstance(self.data_tensor, np.ndarray):
-            self.data_tensor, self.derivatives = preprocesser.run(self.data_tensor, grid=grid,
-                                                                  max_order=max_order)
-            self.deriv_properties = {'max order': max_order,
-                                     'dimensionality': self.data_tensor.ndim}
-        elif deriv_tensors is None and isinstance(self.data_tensor, list):
-            raise NotImplementedError("Depricated method: used to be a way to create multi-sample setup")
-            if isinstance(grid[0], np.ndarray):
-                raise ValueError('A single set of grids passed for multiple samples mode.')
-            data_tensors, derivatives = [], []
-            for samp_idx, sample in enumerate(self.data_tensor):
-                processed_data, derivs = preprocesser.run(sample, grid=grid[samp_idx],
-                                                          max_order=max_order)
-                data_tensors.append(processed_data)
-                derivatives.append(derivs)
-            self.data_tensor = np.concatenate(data_tensors, axis = 0) # TODO: stack data_tensors with the time axis in the correct wa
-            self.derivatives = np.concatenate(derivatives, axis=0) # TODO: check the correct
-            self.deriv_properties = {'max order': max_order,
-                                     'dimensionality': self.data_tensor.ndim}
-
-        elif deriv_tensors is not None and isinstance(self.data_tensor, list):
-            self.data_tensor = np.concatenate(self.data_tensor, axis = 0)
-
-            print(f'Concatenating arrays of len {len(deriv_tensors)}')
-            self.derivatives = np.concatenate(deriv_tensors, axis = 0)
-            self.deriv_properties = {'max order': max_order,
-                                     'dimensionality': self.data_tensor.ndim}            
-        else:
-            self.derivatives = deriv_tensors
-            self.deriv_properties = {'max order': max_order,
-                                     'dimensionality': self.data_tensor.ndim}
+        self.data_tensor, self.derivatives = prepare_field(
+            self.var_name, self.raw_tensor, grid, max_order, preprocesser, supplied=deriv_tensors)
+        self.deriv_properties = {'max order': max_order, 'dimensionality': self.ndim}
 
 
 class VariableEntry(InputEntry):
@@ -266,17 +295,35 @@ class Domain(object): # inheritance from cache objects?
                  grid_cache: Cache,
                  time_axis: int = 0,
                  ID: int = 0,
-                 boundary: Union[int, List[int], Tuple[int]] = 0):
+                 boundary: Union[int, List[int], Tuple[int]] = 0,
+                 evaluation_stride: Union[None, int, List[int], Tuple[int]] = None):
+        """``evaluation_stride``: the opt-in per-axis row budget (see
+        :func:`resolve_evaluation_stride`), fixed for the life of the domain.
+        ``EpdeSearch.createDomain`` passes the ``domain`` config group's value.
+
+        ``boundary='auto'`` leaves the width to the preprocessing: the domain
+        has no boundary (and no test function) until :meth:`resolve_boundary`
+        sets the width the pool build asks for (``boundary_pending`` until
+        then); the inner shape and the row-budget strides follow from it, and
+        stay fixed from then on. Coordinates are copied on creation."""
         self._ID = ID
         self._time_axis = time_axis
-        
+        self._boundary_auto = isinstance(boundary, str) and boundary == 'auto'
+        self._boundary_resolved = not self._boundary_auto
+        #: The test function form ``createDomain`` was given, for an 'auto'
+        #: boundary to rebuild the boundary-excluding g-function from.
+        self.g_func_form = None
+
         self._g_func = None
         self._g_func_val_cache = None
         self._g_func_flat_cache = None
-        self._g_func_mask_cache = None        
-        
+        self._g_func_mask_cache = None
+
         self._pruner = None
         self.inner_shape = None
+        self.box_shape = None
+        self._eval_request = evaluation_stride
+        self._eval_stride = None
 
         if isinstance(grids, np.ndarray): # or (isinstance(grid, (list, tuple)) and len(grid) == 1):
             self._dim = 1
@@ -285,8 +332,36 @@ class Domain(object): # inheritance from cache objects?
             self._dim = len(grids)
         
         self._grid_cache: Cache = grid_cache
-        uploadGrids(grids, grid_cache, domain_id = self._ID)
-        self.setBoundaries(boundary)
+        uploadGrids([np.array(grid, copy=True) for grid in grids], grid_cache,
+                    domain_id=self._ID)
+        self.setBoundaries(0 if self._boundary_auto else boundary)
+
+    @property
+    def boundary_auto(self) -> bool:
+        """The domain was created with ``boundary='auto'``."""
+        return getattr(self, '_boundary_auto', False)      # a domain restored from before 'auto'
+
+    @property
+    def boundary_pending(self) -> bool:
+        """An 'auto' boundary not resolved yet: no width, inner shape or test
+        function is final."""
+        return not getattr(self, '_boundary_resolved', True)
+
+    def resolve_boundary(self, boundary_width: Union[int, List[int], Tuple[int]],
+                         g_func: Union[Callable, np.ndarray, list]) -> None:
+        """Set an 'auto' domain's boundary once, with the test function that
+        excludes it (``EpdeSearch`` builds both from the preprocessing's edge
+        reach), and validate the pair as ``createDomain`` does."""
+        if not self.boundary_pending:
+            raise RuntimeError(f'Domain {self._ID} has no pending boundary to resolve.')
+        self._boundary_resolved = True
+        try:
+            self.setBoundaries(boundary_width)
+            self.g_func = g_func
+            self.validateTestFunction()
+        except Exception:
+            self._boundary_resolved = False
+            raise
 
     def set_pruner(self, pivotal_tensor: np.ndarray, pruner: DomainPruner = None,
                    threshold : float = 1e-5, division_fractions = 3,
@@ -339,6 +414,11 @@ class Domain(object): # inheritance from cache objects?
         _, grids = self._grid_cache.get_all(subcache_ID = self._ID)
 
         if mode == 'solver':
+            if self._eval_stride is not None:
+                raise ValueError(
+                    f'Domain {self._ID} evaluates on a sub-lattice (evaluation_stride '
+                    f'{self._eval_stride}), so it has no solver grid: a solution is defined on '
+                    'the whole interior. Build the domain without a row budget to use the solver.')
             for grid_idx in range(len(grids)):
                 for dim_idx, bnd in enumerate(self.boundary_width_per_axis):
                     grids[grid_idx] = np.take(a       = grids[grid_idx], 
@@ -358,11 +438,9 @@ class Domain(object): # inheritance from cache objects?
         picked up exactly as before.
         """
         if self._g_func_val_cache is None:
-            try:
-                self._g_func_val_cache = self._g_func(self.getGrids(mode = 'full'))
-            except TypeError:
-                assert isinstance(self._g_func, (np.ndarray, list))
-                self._g_func_val_cache = self._g_func
+            value = self._g_func(self.getGrids(mode='full')) if callable(self._g_func) else self._g_func
+            # Keep the cached weights and mask consistent if the caller edits the array.
+            self._g_func_val_cache = np.array(value, copy=True)
         return self._g_func_val_cache
 
     @g_func.setter
@@ -380,9 +458,42 @@ class Domain(object): # inheritance from cache objects?
 
     @property
     def g_func_mask(self) -> np.ndarray:
+        """The points that become cache rows. Under a row budget, only the
+        kept lattice points of the box: the weights (``g_func_masked_val``)
+        and ``inner_shape`` follow from the same stride, so every scorer sees
+        the same rows, weights and shape."""
         if self._g_func_mask_cache is None:
-            self._g_func_mask_cache = self.g_func != 0
-        return self._g_func_mask_cache 
+            mask = self.g_func != 0
+            if self._eval_stride is not None:
+                mask = mask & self._lattice_mask()
+            self._g_func_mask_cache = mask
+        return self._g_func_mask_cache
+
+    def _lattice_mask(self) -> np.ndarray:
+        lattice = np.zeros(self.initial_shape, dtype=bool)
+        lattice[_lattice_slices(self.initial_shape, self.boundary_width_per_axis,
+                                self._eval_stride)] = True
+        return lattice
+
+    def _box_mask(self) -> np.ndarray:
+        box = np.zeros(self.initial_shape, dtype=bool)
+        box[self.box_slices()] = True
+        return box
+
+    @property
+    def evaluation_stride(self) -> Union[None, Tuple[int, ...]]:
+        """The per-axis strides of the kept lattice; ``None`` without a row budget."""
+        return self._eval_stride
+
+    @property
+    def evaluation_request(self):
+        """``evaluation_stride`` as passed to the constructor."""
+        return self._eval_request
+
+    def box_slices(self) -> tuple:
+        """Full-grid slices of the interior box, every point."""
+        return _lattice_slices(self.initial_shape, self.boundary_width_per_axis,
+                               (1,) * len(self.initial_shape))
 
     @property
     def g_func_mask_flat(self) -> np.ndarray:
@@ -459,29 +570,52 @@ class Domain(object): # inheritance from cache objects?
         self.boundary_width_per_axis = ([boundary_width] * len(shape)
                                         if isinstance(boundary_width, int)
                                         else list(boundary_width))
-        self.inner_shape = np.array(shape) - 2 * np.array(self.boundary_width_per_axis)
-        print(f'Set domain {self} with inner shape of {self.inner_shape}')
+        self.box_shape = np.array(shape) - 2 * np.array(self.boundary_width_per_axis)
+        # The row budget: the stride, the mask (g_func_mask) and the shape all
+        # follow from this one resolution.
+        self._eval_stride = resolve_evaluation_stride(shape, self.boundary_width_per_axis,
+                                                      self._eval_request)
+        self._g_func_mask_cache = None
+        if self._eval_stride is None:
+            self.inner_shape = np.array(shape) - 2 * np.array(self.boundary_width_per_axis)
+        elif self.boundary_pending:
+            # The provisional box of an 'auto' boundary: nothing to announce yet.
+            stride = np.array(self._eval_stride)
+            self.inner_shape = (self.box_shape + stride - 1) // stride
+        else:
+            stride = np.array(self._eval_stride)
+            self.inner_shape = (self.box_shape + stride - 1) // stride
+            from epde.globals import EPDEUsageWarning
+            warnings.warn(
+                f'Domain {self._ID} evaluates on a sub-lattice of its interior box '
+                f'{tuple(int(n) for n in self.box_shape)}: every {self._eval_stride} points, '
+                f'shape {tuple(int(n) for n in self.inner_shape)}, '
+                f'{int(np.prod(self.inner_shape))} of {int(np.prod(self.box_shape))} rows.',
+                EPDEUsageWarning, stacklevel=2)
+        if not self.boundary_pending:
+            print(f'Set domain {self} with inner shape of {self.inner_shape}')
 
     def validateTestFunction(self) -> None:
-        """Check the two things every downstream reshape silently assumes.
+        """Require finite weights that are positive exactly on the interior box.
 
-        ``inner_shape`` (recorded here) and ``g_func_mask`` (which actually
-        deletes the points, ``addEntryToCache``) are one concept declared
-        twice -- see ``EpdeSearch.createDomain``. Everything that recovers grid
-        structure from the flat rows reshapes to ``inner_shape``:
-        ``chi2_scores``, ``GramSetup``, ``VaryingCoefSetup``, ``_slab_edges``.
-        If the mask is not exactly the rectangular interior box, those
-        reshapes either raise deep inside an estimator or -- worse --
-        ``chi2_scores`` silently falls back to a single flat sample-axis path
-        (``survival.py``, the ``prod(gs) != n_samples`` branch) and the second
-        Pareto objective quietly stops seeing the grid.
-
-        A CONSTANT test function cannot trip this. A user-supplied
-        ``gfunction`` can, the moment it has an interior zero or reaches zero
-        before the boundary margin -- which is exactly what the shipped-but-
-        disabled ``baseline_exp_function`` bump does at the axis extremes.
-        Fail loudly here rather than degrade there.
+        The mask must select the solver grid, including under a row budget.
+        A shifted box can have the correct row count and still select the
+        wrong coordinates. A hole can create false neighbours on reshape.
         """
+        weights = self.g_func
+        if weights.shape != tuple(self.initial_shape):
+            raise ValueError(f'The test function has shape {weights.shape}, expected the full '
+                             f'grid shape {tuple(self.initial_shape)}.')
+        numeric = np.issubdtype(weights.dtype, np.number) or np.issubdtype(weights.dtype, np.bool_)
+        if (not numeric or not np.isrealobj(weights)
+                or not np.all(np.isfinite(weights)) or np.any(weights < 0)):
+            raise ValueError('The test function must contain finite nonnegative real weights.')
+        if not np.array_equal(weights != 0, self._box_mask()):
+            raise ValueError(
+                'The test function is not nonzero exactly on the interior box '
+                f'(boundary_width={self.boundary_width}). Cached rows and solver '
+                'coordinates require the same rectangular support, with or without '
+                'an evaluation stride; shifted support and interior zeros are unsupported.')
         kept = int(np.count_nonzero(self.g_func_mask))
         expected = int(np.prod(self.inner_shape))
         if kept != expected:
@@ -512,12 +646,8 @@ def _(input_entry: InputEntry, domain: Domain, cache: Cache, trajectory_id: int 
 def _(input_entry: VariableEntry, domain: Domain, cache: Cache, trajectory_id: int = 0):
     deriv_codes = [(input_entry.var_idx, code) for code in input_entry.d_orders]
 
-    # Flat mask: derivatives are (n_points, n_derivs); the data tensor below
-    # keeps the grid shape and takes the grid-shaped mask.
-    derivatives = np.array([derivative[domain.g_func_mask_flat]
-                            for derivative in input_entry.derivatives.T]).T
-    # print(f'In addEntryToCache: {derivatives}')
-    derivs_stacked = prepareVarTensor(input_entry.data_tensor[domain.g_func_mask], derivatives, time_axis = domain._time_axis)
+    # Mask flattened rows in grid order to keep derivatives aligned with the field.
+    derivs_stacked = input_entry.derivatives[domain.g_func_mask_flat].T
     
     try:
         uploadSimpleTokens(labels = input_entry.names, cache = cache, tensors = derivs_stacked, 
@@ -531,15 +661,12 @@ def _(input_entry: VariableEntry, domain: Domain, cache: Cache, trajectory_id: i
 
 
 class Trajectory(object): # Pass around in evo. operators or init in globals. Use instead of caches!
-    """One data sample attached to a domain.
+    """One record with its domain and preprocessing pipeline.
 
-    A trajectory carries WHAT is differentiated and evaluated -- the tensors,
-    the domain they live on, the pipeline that differentiates them -- but not
-    HOW MANY derivatives or powers the search may use. Those describe the token
-    pool, which is one shared structure however many trajectories feed it
-    (``create_pool`` reads its families off ``data[0]``), so they belong to
-    ``create_pool``/``fit`` and arrive here through :meth:`build`. Trajectories
-    differ from one another in evaluation only.
+    Derivative orders and powers come from the shared token pool. Observations,
+    supplied derivatives and per-record token tensors are copied on creation.
+    Create a new trajectory to supply new data. Pool-level tensors are copied
+    when uploaded for a build.
     """
 
     def __init__(self, entries: Union[List[VariableEntry], Dict[str, np.ndarray]],
@@ -557,17 +684,23 @@ class Trajectory(object): # Pass around in evo. operators or init in globals. Us
         # Resolved now and kept, so that a later set_preprocessor() does not
         # retroactively change how already-registered data is differentiated.
         self._preprocessor_pipeline = preprocessor_pipeline
-        self._derivs = derivs
-        self._additional_cached_tokens = additional_cached_tokens
+        self._derivs = deepcopy(derivs)
+        self._raw_token_tensors: Dict[str, np.ndarray] = {}
 
         if additional_cached_tokens is not None and not isinstance(additional_cached_tokens, dict):
             raise TypeError(f'additional_cached_tokens were passed incorrectly, expected dict, got {type(additional_cached_tokens)}')
+        # Copy token values and keep the family keys shared.
+        self._additional_cached_tokens = (None if additional_cached_tokens is None else
+                                         {family: deepcopy(tensors)
+                                          for family, tensors in additional_cached_tokens.items()})
 
         if isinstance(entries, list):
             for entry in entries:
                 assert isinstance(entry, VariableEntry), \
                     'Entries have to be passed as list of VariableEntry objects or specific dicts.'
-            self._entries = list(entries)
+            # A reused entry needs separate preprocessing state in each trajectory.
+            self._entries = [VariableEntry(entry.var_name, entry.var_idx, entry.raw_tensor)
+                             for entry in entries]
 
         elif isinstance(entries, dict):
             self._entries = []
@@ -583,7 +716,8 @@ class Trajectory(object): # Pass around in evo. operators or init in globals. Us
         # need to know which variables a trajectory carries.
         self.variable_names = [entry.var_name for entry in self._entries]
 
-        self.families, self.base_derivs = [], []
+        self.families, self._base_derivs = [], []
+        self._pointwise_pending = False
         # Recorded by build(), not left at zero: EpdeSearch keys its
         # pool-invalidation check on this, and a constant made that check
         # meaningless -- a pool built for max_deriv_order=1 would be reused
@@ -592,33 +726,111 @@ class Trajectory(object): # Pass around in evo. operators or init in globals. Us
         self._built = None
 
     def build(self, max_deriv_order: Union[int, List[int], Tuple[int]] = 1,
-              data_fun_pow: int = 1, deriv_fun_pow: int = 1) -> 'Trajectory':
+              data_fun_pow: int = 1, deriv_fun_pow: int = 1, force: bool = False, pointwise: bool = True) -> 'Trajectory':
         """Differentiate the data and derive the token families from it.
 
         Called by ``create_pool`` with the search-level orders and powers, so
         every trajectory in one pool is described by the same families. Calling
-        it again with the same arguments is a no-op; calling it with different
-        ones recomputes, which is what makes a pool rebuild honest.
+        it again with the same arguments is a no-op while its tensors are still
+        cached; calling it with different ones, after the tensors were released
+        or taken over, or with ``force`` (a pool of other families, whose cached
+        term tensors no longer apply) recomputes, which is what makes a pool
+        rebuild honest.
         """
-        request = (max_deriv_order, data_fun_pow, deriv_fun_pow)
-        if self._built == request:
+        # Copy mutable derivative orders before saving the build key.
+        if isinstance(max_deriv_order, list):
+            max_deriv_order = tuple(max_deriv_order)
+        request = (max_deriv_order, data_fun_pow, deriv_fun_pow, pointwise)
+        if not force and self._built == request and self.tensors_cached:
             return self
 
+        # A real build starts from an empty subcache. The cache never overwrites
+        # a label, so tensors left by an earlier build -- or by another sample
+        # that used this cache id -- would be read in place of the new ones.
+        self._cache.drop_subcache(self.ID)
+        self._raw_token_tensors = {}
         self.max_deriv_order = max_deriv_order
-        self.families, self.base_derivs = [], []
+        self._check_forward_boundary(max_deriv_order)
+        self.families, self._base_derivs = [], []
+        self._pointwise_pending = False
         for idx, entry in enumerate(self._entries):
-            fam, bd = self.setEntry(entry, self._preprocessor_pipeline,
-                                    self._entry_derivs(entry, idx),
-                                    max_deriv_order,
-                                    data_fun_pow, deriv_fun_pow)
-            self.families.extend(fam); self.base_derivs.extend(bd)
+            if pointwise:
+                fam, bd = self.setEntry(entry, self._preprocessor_pipeline, self._entry_derivs(entry, idx),
+                                        max_deriv_order, data_fun_pow, deriv_fun_pow)
+                self._base_derivs.extend(bd)
+            else:
+                entry.names, entry.d_orders = define_derivatives(entry.var_name, dimensionality=entry.ndim,
+                                                                 max_order=max_deriv_order)
+                entry.create_derivs_family(max_deriv_power=deriv_fun_pow)
+                entry.create_polynomial_family(max_power=data_fun_pow)
+                fam = entry.get_families()
+                self._pointwise_pending = True
+            self.families.extend(fam)
 
         if isinstance(self._additional_cached_tokens, dict):
             for token_type, tokens_val in self._additional_cached_tokens.items():
                 self.uploadTokenTensors(token_type, tokens_val)
 
         self._built = request
+        self._cache.claim_subcache(self.ID, self)
         return self
+
+    def prepare_pointwise(self):
+        """Materialize native strong measurements when an explicit consumer needs them."""
+        if not self._pointwise_pending:
+            return
+        base = []
+        for idx, entry in enumerate(self._entries):
+            entry.setDerivatives(self._preprocessor_pipeline, self._entry_derivs(entry, idx),
+                                 self.max_deriv_order, self.grids())
+            addEntryToCache(entry, self._domain, self._cache, self.ID)
+            base.extend(entry.matched_derivs(max_order=2))
+        self._base_derivs = base
+        self._pointwise_pending = False
+
+    @property
+    def base_derivs(self):
+        self.prepare_pointwise()
+        return self._base_derivs
+
+    def edge_reach(self, max_deriv_order) -> Union[None, List[int]]:
+        """Samples per end of every axis whose derivatives the preprocessing corrupts at the edges
+        (``PreprocessingPipe.edge_reach`` on each variable, the widest per axis); a variable with
+        pre-computed derivatives is neither smoothed nor differentiated, so it adds nothing. None
+        when the pipeline does not say."""
+        reach = [0] * len(self._domain.initial_shape)
+        for idx, entry in enumerate(self._entries):
+            if self._entry_derivs(entry, idx) is not None:
+                continue
+            pipe = self._preprocessor_pipeline
+            own = None if pipe is None else pipe.edge_reach(entry.data_tensor, max_deriv_order)
+            if own is None:
+                return None
+            reach = [max(int(a), int(b)) for a, b in zip(reach, own)]
+        return reach
+
+    def _check_forward_boundary(self, max_deriv_order) -> None:
+        """A forward-increment derivative is undefined on the last ``lag * order`` samples of the
+        time axis (they repeat the last defined value). Those samples must fall inside the
+        boundary the domain excludes from fitting, or the search fits on padded values."""
+        pipe = self._preprocessor_pipeline
+        required = getattr(getattr(pipe, 'deriv_calculator', None), 'required_boundary', None)
+        if required is None or all(self._entry_derivs(entry, idx) is not None
+                                   for idx, entry in enumerate(self._entries)):
+            return
+        kwargs = pipe.deriv_calculator_kwargs
+        t_ax = kwargs.get('time_axis', 0)
+        order = (max_deriv_order[t_ax] if isinstance(max_deriv_order, (list, tuple))
+                 else max_deriv_order)
+        need = required(kwargs.get('lag', 1), order)
+        have = self._domain.boundary_width_per_axis[t_ax]
+        if have < need:
+            end = getattr(pipe.deriv_calculator, 'undefined_end', 'last')
+            raise ValueError(
+                f'{"Forward" if end == "last" else "Backward"}-increment derivatives of order {order} '
+                f'at lag {kwargs.get("lag", 1)} are undefined on the {end} {need} samples of time '
+                f'axis {t_ax}, but the domain boundary there is {have}. Create the domain with '
+                f'boundary_width >= {need}.')
 
     def _entry_derivs(self, entry: VariableEntry, idx: int):
         """This entry's pre-computed derivative tensor, or ``None``.
@@ -665,21 +877,45 @@ class Trajectory(object): # Pass around in evo. operators or init in globals. Us
         return self._derivs
 
     def uploadTokenTensors(self, family, tensors: Dict[str, np.ndarray]) -> None:
-        """Put a token family's declared tensors into THIS trajectory's subcache.
+        """Mask full-grid token tensors and cache the selected rows.
 
-        The tensors arrive on the full grid, like the variable data, and are
-        masked the same way -- ``addEntryToCache`` does exactly this for the
-        variable itself. Without the mask they keep the untrimmed shape and no
-        longer line up with anything else in the cache.
+        Keep the first full-grid copy per label for weak rows until the next
+        build. External derivative tokens supply base tensors only and require
+        the full interior grid for differentiation.
         """
+        if (self._domain.evaluation_stride is not None
+                and isinstance(family, ExternalDerivativesTokens)):
+            raise ValueError(
+                f'{type(family).__name__} differentiates its tensors after the domain mask, so '
+                f'under a row budget (evaluation_stride {self._domain.evaluation_stride}) its '
+                'derivatives would come from the sub-lattice. Build the domain without a row '
+                'budget to use them.')
+        staged = {}
+        if not isinstance(family, ExternalDerivativesTokens):
+            staged = {label: (self._raw_token_tensors[label]
+                              if label in self._raw_token_tensors else np.array(tensor, copy=True))
+                      for label, tensor in tensors.items()}
+            tensors = staged
         masked = {label: np.asarray(tensor)[self._domain.g_func_mask]
                   for label, tensor in tensors.items()}
         family.upload(trajectory = masked, cache = self._cache,
                       traj_id = self._cache_id)
+        # Cache the copy only after upload succeeds so the caller can retry.
+        self._raw_token_tensors.update(staged)
 
     @property
     def built(self) -> bool:
         return self._built is not None
+
+    @property
+    def tensors_cached(self) -> bool:
+        """This trajectory's own build filled its subcache and the tensors are
+        still there. The end-of-fit release (``free_tensor_cache_after_fit``)
+        empties the cache, and another sample with this cache id may have taken
+        the subcache over; a non-empty subcache alone proves neither -- every
+        build also copies its variables into subcache 0."""
+        return (self._cache.subcache_owner(self.ID) is self
+                and (self._pointwise_pending or bool(self._cache.memory_default.get(self.ID))))
 
     @property
     def tokens(self):
@@ -712,34 +948,62 @@ class Trajectory(object): # Pass around in evo. operators or init in globals. Us
         return self._domain.inner_shape
 
     def checkShapes(self, domain: Domain) -> bool:
+        """Compare domain geometry and the number of cached, flattened rows."""
         sample_tensor = self._cache.get(subcache_ID = self._cache_id)
-        # inner_shape is a NumPy array, whereas ndarray.shape is a tuple.
-        # Array equality returns a *vector* of booleans, which raises
-        # ValueError in the manager's assertion for second trajectories.
-        # Compare complete integer shapes, not a single element or an
-        # ambiguous truth value.
-        domain_shape = tuple(int(dim) for dim in domain.inner_shape)
-        cached_shape = tuple(int(dim) for dim in sample_tensor.shape)
-        # Cached inner-domain values are stored either in grid geometry
-        # or flattened to a 1-D point vector after trajectory.build().
-        # A second sample on the same Domain legitimately follows the latter
-        # convention. Verify the total number of points strictly; rejecting
-        # flattened observations makes multi-trajectory EPDE impossible.
-        if cached_shape == domain_shape:
-            return True
-        return (len(cached_shape) == 1 and
-                cached_shape[0] == int(np.prod(domain_shape)))
+        return (tuple(self._domain.initial_shape) == tuple(domain.initial_shape)
+                and tuple(self.inner_shape) == tuple(domain.inner_shape)
+                and sample_tensor.shape == (int(np.prod(domain.inner_shape)),))
 
     @property
     def ID(self) -> int:
         return self._cache_id
 
     def raw_field(self, var_name: str) -> np.ndarray:
-        """The observed field of ``var_name`` on the FULL grid, as handed to
-        ``createTrajectory`` (before any preprocessing)."""
+        """Return the original observations of ``var_name`` on the full grid."""
         for entry in self._entries:
             if entry.var_name == var_name:
                 return entry.raw_tensor
+        raise KeyError(f'no variable {var_name!r} in trajectory {self.ID}; '
+                       f'has {self.variable_names}')
+
+    def raw_token(self, label: str) -> np.ndarray:
+        """Return the full-grid copy of stored token ``label`` for this build."""
+        try:
+            return self._raw_token_tensors[label]
+        except KeyError:
+            raise KeyError(f'no stored token {label!r} in trajectory {self.ID}; '
+                           f'has {sorted(self._raw_token_tensors)}') from None
+
+    def raw_tokens(self) -> Dict[str, np.ndarray]:
+        """Every stored token's full-grid tensor of this trajectory, by label (a shallow copy)."""
+        return dict(self._raw_token_tensors)
+
+    def values_at(self, values, coordinates):
+        """Gather observed values at nodes of this trajectory's Cartesian grid."""
+        grids = self.grids()
+        if len(coordinates) != len(grids):
+            raise ValueError(f'Expected {len(grids)} coordinate arrays for trajectory {self.ID!r}.')
+        if all(np.array_equal(grid, points) for grid, points in zip(grids, coordinates)):
+            return values
+        indices = []
+        for axis, (grid, points) in enumerate(zip(grids, coordinates)):
+            axis_values = grid[(0,) * axis + (slice(None),) + (0,) * (grid.ndim - axis - 1)]
+            order = np.argsort(axis_values)
+            positions = np.searchsorted(axis_values, points, sorter=order)
+            indices.append(order[np.minimum(positions, len(order) - 1)])
+        indices = tuple(indices)
+        if any(not np.array_equal(grid[indices], points) for grid, points in zip(grids, coordinates)):
+            raise ValueError(f'Requested coordinates have no observed values on trajectory {self.ID!r}.')
+        return values[indices]
+
+    def box_field(self, var_name: str) -> np.ndarray:
+        """The preprocessed field of ``var_name`` on EVERY point of the
+        interior box, grid-shaped -- what the cache holds without a row budget,
+        whatever lattice of it the cache holds now."""
+        self.prepare_pointwise()
+        for entry in self._entries:
+            if entry.var_name == var_name:
+                return np.asarray(entry.data_tensor)[self._domain.box_slices()]
         raise KeyError(f'no variable {var_name!r} in trajectory {self.ID}; '
                        f'has {self.variable_names}')
 
@@ -767,6 +1031,7 @@ class Trajectory(object): # Pass around in evo. operators or init in globals. Us
                 raise NotImplementedError("Incorrect mode for calling g_func of the domain.")
 
     def get(self, label, normalized=False, saved_as=None, deriv_code = None) -> np.ndarray:
+        self.prepare_pointwise()
         return self._cache.get(label = label,
                                subcache_ID = self._cache_id,
                                normalized = normalized,
@@ -801,13 +1066,62 @@ class Trajectory(object): # Pass around in evo. operators or init in globals. Us
     #         self.subdomains[domain_idx].set_cache(subcache, token_cache)
 
 class TrajectoriesManager(object):
-    def __init__(self):
-        # self.exists = True
+    def __init__(self, *, vc_modes_cache: Optional[dict] = None):
+        self.context = EvaluationContext(self, vc_modes_cache)
         self.reset()
 
     def reset(self):
         self._traj: Dict[int, Trajectory] = dict()
         self._domains: Dict[int, Domain] = dict()
+        self._axis_ranges_memo = None                 # (grid state, ranges): axis_ranges()
+        self.context.reset_binding()
+
+    @property
+    def evaluation_rows(self):
+        return self.context.rows
+
+    @evaluation_rows.setter
+    def evaluation_rows(self, rows):
+        self.context.replace_rows(rows)
+
+    @property
+    def plain_fits(self):
+        return self.context.plain_fits
+
+    @plain_fits.setter
+    def plain_fits(self, fits):
+        self.context.plain_fits = fits
+
+    @property
+    def weak(self):
+        """Legacy accessor for the full weak-form provider."""
+        rows = self.evaluation_rows
+        return rows if getattr(rows, 'form', 'weak') == 'weak' else None
+
+    @weak.setter
+    def weak(self, rows):
+        self.evaluation_rows = rows
+
+    @property
+    def weak_mode(self) -> bool:
+        return getattr(self, 'weak', None) is not None
+
+    def _require_pointwise_rows(self, what: str) -> None:
+        if self.evaluation_rows is not None:
+            raise RuntimeError(
+                f"{what} holds the strong (pointwise) rows, but this fit evaluates "
+                f"{self.evaluation_rows.form} rows per equation slot. Use "
+                'row_weights(slot, mode) / row_shapes(slot).')
+
+    def row_weights(self, slot: str, mode: Literal['dm', 'dmf'] = 'dm') -> Dict[int, np.ndarray]:
+        """The row weights of equation slot ``slot`` per trajectory. Strong rows: the boundary-masked
+        test function (``gFunc(mode)``). Weak rows: ones, one per row of the slot's window lattice."""
+        return self.context.row_weights(slot, mode)
+
+    def row_shapes(self, slot: str) -> Dict[int, tuple]:
+        """The row lattice of equation slot ``slot`` per trajectory: the interior box (strong rows) or the
+        slot's window lattice (weak rows)."""
+        return self.context.row_shapes(slot)
 
     def addTrajectory(self, trajectory: Trajectory, domain: Domain):
         print(f'Added trajectory {trajectory.ID} to exist. traj: {self._traj.keys()}')
@@ -819,26 +1133,46 @@ class TrajectoriesManager(object):
                 and self._traj[trajectory.ID] is not trajectory):
             raise KeyError(f'Trajectory with key {trajectory.ID}')
 
-        self._traj[trajectory.ID] = trajectory
         if domain._ID not in self._domains.keys():
             self._domains[domain._ID] = domain
-        else:
-            if not trajectory.checkShapes(self._domains[domain._ID]):
-                prior = tuple(map(int, self._domains[domain._ID].inner_shape))
-                actual = tuple(trajectory._cache.get(
-                    subcache_ID=trajectory._cache_id).shape)
-                raise ValueError(
-                    f"Multiple trajectories must match the registered domain: "
-                    f"domain inner_shape={prior}, cached trajectory {trajectory.ID} "
-                    f"shape={actual}. Distinct sample IDs must not alias cache state.")
+        elif self._domains[domain.ID] is not domain:
+            previous = self._domains[domain.ID]
+            if (previous._time_axis != domain._time_axis or not np.array_equal(previous.g_func, domain.g_func)
+                    or not all(np.array_equal(a, b) for a, b in zip(previous.getGrids(), domain.getGrids()))):
+                raise ValueError(f'Domain ID {domain.ID!r} names different geometries in one fit')
+        if trajectory.ID not in self._traj:
+            self.context.reset_binding()
+        self._traj[trajectory.ID] = trajectory
+        self._axis_ranges_memo = None
 
     @property
     def inner_shapes(self):
+        self._require_pointwise_rows('inner_shapes')
         return {key: trajectory.inner_shape for key, trajectory in self._traj.items()}
+
+    @property
+    def evaluation_strided(self) -> bool:
+        """Some registered trajectory is evaluated on a row-budget lattice."""
+        return any(getattr(trajectory._domain, 'evaluation_stride', None) is not None
+                   for trajectory in self._traj.values())
+
+    def require_unstrided(self, where: str) -> None:
+        """Refuse a whole-grid consumer (the solver) on lattice-evaluated data."""
+        strided = {key: trajectory._domain.evaluation_stride for key, trajectory in self._traj.items()
+                   if getattr(trajectory._domain, 'evaluation_stride', None) is not None}
+        if strided:
+            raise ValueError(
+                f'{where} needs the whole grid, but trajectories {sorted(strided)} are evaluated '
+                f'on a sub-lattice (evaluation_stride {strided}). Build their domains without a '
+                'row budget (domain.evaluation_stride None).')
+
+    def box_field(self, var_name: str, key: int) -> np.ndarray:
+        """Trajectory ``key``'s preprocessed ``var_name`` on every interior point."""
+        return self._traj[key].box_field(var_name)
 
     def __getitem__(self, key) -> np.ndarray:
         if key not in self._traj:
-            raise KeyError(f"Missing key {key} from trajectories: {self._traj.keys}")
+            raise KeyError(f"Missing key {key!r} from trajectories: {tuple(self._traj)}")
         
         return self._traj[key]
 
@@ -849,7 +1183,8 @@ class TrajectoriesManager(object):
             np.ndarray of values (checked in unnormalized data); (np.ndarray, normalized), where normalized is bool
             (T if norm, else F) and np.ndarray is np.ndarray of tensor values. Does not support scaled vals
         '''
-        return all([obj in trajectory._cache for trajectory in self._traj.values()])
+        return all(trajectory._cache.contains(obj, trajectory.ID)
+                   for trajectory in self._traj.values())
 
     @property
     def trajecatoryIDs(self) -> List[int]:
@@ -858,16 +1193,58 @@ class TrajectoriesManager(object):
     def grids(self, mode: Literal['full', 'solver'] = 'full') -> Dict[int, np.ndarray]:
         return {key: trajectory.grids(mode) for key, trajectory in self._traj.items()}
 
+    def _grid_state(self) -> list:
+        """What :meth:`axis_ranges` reads, per trajectory: its key, its domain, the domain's cached
+        grid arrays (held, so a rebuilt grid is another object), boundary widths and evaluation
+        stride."""
+        state = []
+        for key, trajectory in self._traj.items():
+            domain = trajectory._domain
+            _, grids = domain._grid_cache.get_all(subcache_ID=domain._ID)
+            state.append((key, domain, grids, list(domain.boundary_width_per_axis), domain._eval_stride))
+        return state
+
+    @staticmethod
+    def _same_grid_state(old: list, new: list) -> bool:
+        return len(old) == len(new) and all(
+            k_old == k_new and d_old is d_new and len(g_old) == len(g_new)
+            and all(a is b for a, b in zip(g_old, g_new)) and w_old == w_new and s_old == s_new
+            for (k_old, d_old, g_old, w_old, s_old), (k_new, d_new, g_new, w_new, s_new) in zip(old, new))
+
+    def axis_ranges(self) -> Optional[list]:
+        """``(min, max)`` of every axis over the trajectories' solver (inner) grids; None with no
+        trajectory, or when one has no solver grid (a row-budget lattice). Memoised on
+        :meth:`_grid_state` -- the system-redundancy test asks on every fit -- and dropped by
+        :meth:`reset` and :meth:`addTrajectory`."""
+        try:
+            state = self._grid_state()
+        except Exception:
+            return None
+        memo = getattr(self, '_axis_ranges_memo', None)
+        if memo is not None and self._same_grid_state(memo[0], state):
+            return None if memo[1] is None else list(memo[1])
+        try:
+            grids = self.grids(mode='solver')
+        except Exception:
+            grids = {}
+        ranges = None
+        for axes in grids.values():
+            current = [(float(np.min(axis)), float(np.max(axis))) for axis in axes]
+            ranges = current if ranges is None else [(min(lo, c[0]), max(hi, c[1]))
+                                                     for (lo, hi), c in zip(ranges, current)]
+        self._axis_ranges_memo = (state, ranges)
+        return None if ranges is None else list(ranges)
+
     @property
     def grid_keys(self) -> list:
-        # A bit too hard-coded as: 
         traj_ID = self.trajecatoryIDs[0]
-        return self._traj[traj_ID]._domain._grid_cache.getKeys()
+        domain = self._traj[traj_ID]._domain
+        return domain._grid_cache.getKeys(subcache_ID=domain.ID)
 
     @property
     def ndim(self) -> int:
         traj_ID = self.trajecatoryIDs[0]
-        return self._traj[traj_ID]._domain._grid_cache.get(label = None).ndim
+        return len(self._traj[traj_ID]._domain.initial_shape)
 
     def raw_fields(self, key: int) -> Dict[str, np.ndarray]:
         """Every observed field of trajectory ``key`` on its full grid, raw."""
@@ -875,6 +1252,8 @@ class TrajectoriesManager(object):
         return {name: trajectory.raw_field(name) for name in trajectory.variable_names}
 
     def gFunc(self, mode_key: Literal['d', 'f', 'm', 'dmf', 'dm']) -> Dict[int, np.ndarray]:
+        if mode_key in ('dm', 'dmf'):
+            self._require_pointwise_rows(f'gFunc({mode_key!r})')
         return {key: trajectory.gFuncs(mode_key) for key, trajectory in self._traj.items()}
 
     def get(self, label, normalized=False, saved_as=None, deriv_code = None, sample_key: int = None, ) -> Dict[int, np.ndarray]:

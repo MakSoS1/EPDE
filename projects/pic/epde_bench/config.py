@@ -124,6 +124,8 @@ def split_bench_tokens(search: dict):
     ``fit`` merges them into ``additional_tokens`` and ``create_pool`` merges
     them again (both call ``_resolve_token_families``), which duplicates e.g.
     the grid family. Passing everything as ``additional_tokens`` avoids that.
+    Some families have benchmark-specific constructors. Resolve the ordered
+    list once so seeded draws use the YAML order across both registries.
     """
     from epde.interface.search_config import build_tokens
     from .tokens import BENCH_FAMILIES

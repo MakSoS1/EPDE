@@ -11,9 +11,10 @@ import torch
 # device = torch.device('cpu')
 
 from abc import ABC, abstractmethod
-from typing import Callable, Union, List, Dict
+from typing import Callable, Union, List, Dict, Hashable
 
 import epde.globals as global_var
+from epde.structure.evaluation_rows import accepts_context, call_with_context, resolve_context
 from epde.supplementary import factor_params_to_str
 
 class EvaluatorTemplate(ABC):
@@ -41,7 +42,6 @@ class CustomEvaluator(EvaluatorTemplate):
         non-vectorising callable should leave the default ``False``.
         """
         self._evaluation_functions_np = evaluation_functions_np
-        self.indexes_vect = {}
 
         # if evaluation_functions_np is None:
         #     raise ValueError('No evaluation function set in the initialization of CustomEvaluator.')
@@ -54,8 +54,23 @@ class CustomEvaluator(EvaluatorTemplate):
         self.eval_fun_params_labels = eval_fun_params_labels
         self.native_vectorized = native_vectorized
 
-    def __call__(self, factor, func_args: Dict[int, List[np.ndarray]] = None, 
-                 **kwargs) -> Dict[int, np.ndarray]:
+    @accepts_context
+    def __call__(self, factor, func_args: Dict[int, List[np.ndarray]] = None,
+                 *, context=None, **kwargs) -> Dict[int, np.ndarray]:
+        """The factor's values on each trajectory's interior box, flattened: :meth:`full_grid` under the
+        boundary mask."""
+        context = resolve_context(context)
+        values = call_with_context(self.full_grid, context, factor, func_args)
+        manager = context.manager if context is not None else global_var.samples_manager
+        gfunc_masks = manager.gFunc('m')
+        return {sample_ID: value[gfunc_masks[sample_ID]].reshape(-1) for sample_ID, value in values.items()}
+
+    @accepts_context
+    def full_grid(self, factor, func_args: Dict[int, List[np.ndarray]] = None,
+                  *, context=None) -> Dict[int, np.ndarray]:
+        """The factor's values on EVERY point of each trajectory's grid, grid-shaped (no boundary mask).
+        Default arguments are the trajectories' full coordinate grids. The weak rows
+        (``domain.evaluation_form='weak'``) integrate these values over their windows."""
         # if torch_mode: # TODO: rewrite
         #     torch_mode_explicit = True
         if not self._single_function_token and factor.label not in self._evaluation_functions_np.keys():
@@ -77,9 +92,10 @@ class CustomEvaluator(EvaluatorTemplate):
                 if param_descr['name'] == key:
                     eval_fun_kwargs[key] = factor.params[param_idx]
 
+        context = resolve_context(context)
         if func_args is None or all([all([grid_like is None for grid_like in sample]) for sample in func_args.values()]):
-            new_grid = False
-            func_args : Dict[int, List[np.ndarray]] = global_var.samples_manager.grids() # factor.grids
+            manager = context.manager if context is not None else global_var.samples_manager
+            func_args = manager.grids()
         else:
             assert isinstance(func_args, dict), \
                 f'Arg. func_args for CustomEvaluator must be None or DICT of lists of np.ndarrays, got {type(func_args)}.'
@@ -88,133 +104,45 @@ class CustomEvaluator(EvaluatorTemplate):
             assert all([all([(isinstance(arr, np.ndarray) or arr is None) for arr in func_arg]) for func_arg in func_args.values()]), \
                 f'Arg. func_args for CustomEvaluator must be None or dict of lists of NP.NDARRAYS, got {func_args}.'
 
-            new_grid = True
+        def evaluate_grid(*args):
+            return funcs(*args, **eval_fun_kwargs)
 
-        gfunc_masks = global_var.samples_manager.gFunc('m')
+        # Built-in NumPy evaluators can consume the entire grid at once.
+        grid_function = evaluate_grid if self.native_vectorized else np.vectorize(evaluate_grid)
+        if context is not None and getattr(funcs, '__module__', None) != __name__:
+            return {sample_ID: context.call_legacy(grid_function, *func_arg)
+                    for sample_ID, func_arg in func_args.items()}
+        return {sample_ID: grid_function(*func_arg) for sample_ID, func_arg in func_args.items()}
 
-        if self.native_vectorized:
-            # Fast path: call funcs once with the full grid arrays. The
-            # built-in numpy evaluators (trig, sign, grid, inverse,
-            # const, velocity) all return an array of shape
-            # ``func_args[0].shape``. This skips an N-element
-            # ``np.vectorize`` loop that on Wave (65k samples)
-            # dominated evaluator self-time at ~35 s per run.
-            values = {sample_ID: funcs(*func_arg, **eval_fun_kwargs)[gfunc_masks[sample_ID]].reshape(-1)
-                      for sample_ID, func_arg in func_args.items()}
-            return values
+
+
+@accepts_context
+def simple_function_evaluator(factor, grids: Union[Dict[Hashable, List[np.ndarray]], List[np.ndarray]] = None,
+                              *, context=None, **kwargs) -> Dict[Hashable, np.ndarray]:
+    """Read a field from each trajectory's cache, or predict it on explicit grids."""
+    power_idx = next(i for i, desc in factor.params_description.items() if desc['name'] == 'power')
+    power = factor.params[power_idx]
+    if grids is not None:
+        if isinstance(grids, dict):
+            requested = {key: [axes] if isinstance(axes, np.ndarray) else axes for key, axes in grids.items()}
+        elif isinstance(grids, (list, tuple)):
+            requested = {-1: grids}
         else:
-            grid_function = np.vectorize(lambda args: funcs(*args, **eval_fun_kwargs))
+            raise TypeError('Expected a coordinate list or a mapping from trajectory IDs to coordinates')
+        if any(not isinstance(axes, (list, tuple)) for axes in requested.values()):
+            raise TypeError('Each trajectory requires a coordinate array or a list of coordinate arrays')
+        if all(axis is not None for axes in requested.values() for axis in axes):
+            if any(not isinstance(axis, np.ndarray) for axes in requested.values() for axis in axes):
+                raise TypeError('Each coordinate must be a NumPy array')
+            return {key: call_with_context(factor.predict_with_ann, context, axes) ** power
+                    for key, axes in requested.items()}
 
-            values = {}
-            # Two single-trajectory assumptions survived the multisample port
-            # here, on the path custom (non-vectorized) evaluators take:
-            #   * ``sampleIDs`` never existed on TrajectoriesManager -- the
-            #     property is ``trajecatoryIDs``. The identical slip is called
-            #     out and fixed in integrate/interface.py; this occurrence was
-            #     missed, so any CustomTokens evaluator raised AttributeError.
-            #   * ``func_args[0]`` indexed the per-sample dict with a literal
-            #     0 while iterating sample IDs, which only happened to work
-            #     when a trajectory was keyed 0.
-            for sample_ID in global_var.samples_manager.trajecatoryIDs:
-                if sample_ID in self.indexes_vect.keys():
-                    assert not new_grid, 'Trying to call pre-computed vectorized indexes, while a new grid is passed.'
-                else:
-                    self.indexes_vect[sample_ID] = np.empty_like(func_args[sample_ID][0], dtype=object)
-                    for tensor_idx, _ in np.ndenumerate(func_args[sample_ID][0]):
-                        self.indexes_vect[sample_ID][tensor_idx] = tuple([subarg[tensor_idx]
-                                                                          for subarg in func_args[sample_ID]])
-                
-                values[sample_ID] = grid_function(self.indexes_vect[sample_ID])[gfunc_masks[sample_ID]].reshape(-1)
-            return values
-
-
-
-def simple_function_evaluator(factor,
-                              # structural: bool = False,
-                              grids: Union[Dict[int, List[np.ndarray]], List[np.ndarray]] = None,
-                              **kwargs) -> Dict[int, np.ndarray]:
-    '''
-
-    Example of the evaluator of token values, that can be used for uploading values of stored functions from cache. Cases, when
-    this approach can be used, include evaluating derivatives, coordinates, etc.
-
-
-    Parameters
-    ----------
-
-    factor : epde.factor.Factor object,
-        Object, that represents a factor from the equation terms, for that we want to calculate the values.
-
-    structural : bool,
-        Mark, if the evaluated value will be used for discovering equation structure (True), 
-        or calculating coefficients (False)
-
-    Returns
-    ----------
-    values : Dict[int, numpy.ndarray]
-        Dict of vector of the evaluation of the token values, that can be used as target,
-        or feature during the LASSO regression.
-
-    '''
-
-    for param_idx, param_descr in factor.params_description.items():
-        if param_descr['name'] == 'power':
-            power_param_idx = param_idx
-
-    if isinstance(grids, dict):
-        if all([isinstance(grid, list) for grid in grids.values()]):  
-            if any([any([subgr is None for subgr in grid]) for grid in grids.values()]):
-                none_cond = True
-            else:
-                assert all([isinstance(key, int) and isinstance(grid, (np.ndarray, list)) for key, grid in grids.items()]), \
-                    f'Some domain keys and grids do not match desired types: \
-                      got {[(type(key), type(grid)) for key, grid in grids.items]}.'
-                none_cond = False
-        elif all([isinstance(grid, np.ndarray) for grid in grids.values()]):
-            if any([grid is None for grid in grids.values()]):
-                none_cond = True
-            else:
-                assert all([isinstance(key, int) and isinstance(grid, np.ndarray) for key, grid in grids.items()]), \
-                    f'Some domain keys and grids do not match desired types:  \
-                      got {[(type(key), type(grid)) for key, grid in grids.items]}.'
-                none_cond = False
-        else:
-            raise TypeError(f'Incorrect type of values in grids dict, \
-                            expected np.ndarrays or list, got {[type(grid) for grid in grids.values()]}')            
-    elif isinstance(grids, list):
-        if any([grid is None for grid in grids]):
-            none_cond = True
-        else:
-            assert all([isinstance(grid, np.ndarray) for grid in grids]), \
-                f'Some domain reeval grids do not match desired np.ndarray type: got {[type(grid) for grid in grids]}.'
-            none_cond = False
-    else:
-        assert grids is None, f'Non-default behavior, expected other grids, got {type(grids)}'
-        none_cond = True
-
-    if not none_cond: # grids is not None or any([for grid in ]):
-        if isinstance(grids[0], np.ndarray):
-            values = factor.predict_with_ann(grids)
-            values = {-1: values**(factor.params[power_param_idx])}
-        else:
-            values = {}
-            for key, domain_grids in grids.items():
-                assert all([isinstance(domain_grid, np.ndarray) for domain_grid in domain_grids]), \
-                    'In multiple grids evalutation, the grids have to be passed as a dict with values - lists of np.ndarrays!' 
-                values[key] = factor.predict_with_ann(domain_grids)**(factor.params[power_param_idx])
-        return values
-
-    else:
-        if factor.params[power_param_idx] == 1:
-            # Same bucketed key Factor.evaluate uses so trig factors with
-            # within-tolerance freq share a single cached evaluation.
-            values = global_var.samples_manager.get(factor.structural_label) # , structural = structural
-            return values
-        else:
-            values = global_var.samples_manager.get(factor_params_to_str(factor, set_default_power = True,
-                                                                         power_idx = power_param_idx))
-            values = {ID : value**(factor.params[power_param_idx]) for ID, value in values.items()}
-            return values
+    context = resolve_context(context)
+    manager = context.manager if context is not None else global_var.samples_manager
+    if power == 1:
+        return manager.get(factor.cache_label)
+    label = factor_params_to_str(factor, set_default_power=True, power_idx=power_idx)
+    return {key: value ** power for key, value in manager.get(label).items()}
 
 
 sign_eval_fun_np = lambda *args, **kwargs: np.sign(args[0]) # If dim argument is needed here: int(kwargs['dim'])
