@@ -1,0 +1,27 @@
+{
+  "revision": "8e4f114c6cfb3215cedb791f0a44ed285e6ec912",
+  "deployed_revision": "83e198e84ff438084a5e7510ec1b9b8a85bbf314",
+  "run_id": 48004158735,
+  "checked_url": "https://epde-explorer-demo.streamlit.app/",
+  "timestamp": "2026-12-08T06:41:53.047701+00:00",
+  "public_browser": "success",
+  "four_methods_and_catalog": "success",
+  "portable_export": {
+    "dataset": "ns",
+    "methods": [
+      "epde"
+    ],
+    "population": 8,
+    "epochs": 1,
+    "manifest_checksum": "598fd34c992f4b561ae1b5c7f315026db8f31cabb91c1e45cc982d4f5a87b291",
+    "repository": {
+      "url": "https://github.com/MakSoS1/EPDE",
+      "revision": "83e198e84ff438084a5e7510ec1b9b8a85bbf314",
+      "archive_url": "https://github.com/MakSoS1/EPDE/archive/83e198e84ff438084a5e7510ec1b9b8a85bbf314.zip"
+    }
+  },
+  "public_results": "success",
+  "verified": false,
+  "log": "PUBLIC_MINIMAL_RUN_SEARCH_PASS\nPUBLIC_MINIMAL_CATALOG_PASS\nPUBLIC_CATALOG_APPROVED_ODE_TO_NS_INPUT_PASS\nPUBLIC_NS_FRESH_APPROVAL_AND_CONFIGURATION_PASS\nPUBLIC_DEPLOYED_REVISION 83e198e84ff438084a5e7510ec1b9b8a85bbf314\nPUBLIC_NAVIER_STOKES_PINNED_EXPORT_PASS\nPUBLIC_MINIMAL_IMPORT_ROUTE_PASS\nPUBLIC_MINIMAL_SIX_PAGE_DEPLOYMENT_VERIFIED\n",
+  "native_log": "PUBLIC_FOUR_METHODS_VISIBLE_PASS\nPUBLIC_CATALOG_REVIEW_TO_NS_INPUT_PASS\n"
+}
